@@ -1,0 +1,268 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import BookingDrawer from "@/components/BookingDrawer";
+import BookingsDrawer from "@/components/BookingsDrawer";
+import HeroSection from "@/components/HeroSection";
+import LookbookGrid from "@/components/LookbookGrid";
+import MobileNav from "@/components/MobileNav";
+import Navbar from "@/components/Navbar";
+import StudioCard from "@/components/StudioCard";
+import { useLanguage } from "@/components/LanguageProvider";
+import { isConfirmedBooking } from "@/lib/beautyValidation";
+import type { CatalogData } from "@/lib/catalog";
+import type {
+  BookingDraft,
+  ConfirmedBooking,
+  DiscoveryCategory,
+  PortfolioLook,
+  Service,
+  Studio,
+} from "@/types/beauty";
+
+interface BookingEntry {
+  studio: Studio;
+  services: Service[];
+  initialService?: Service;
+  look?: PortfolioLook;
+  key: string;
+}
+
+export default function DiscoveryPageClient({
+  categories,
+  portfolioLooks,
+  services,
+  studios,
+  fallbackMessage,
+}: CatalogData) {
+  const { t } = useLanguage();
+  const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState<DiscoveryCategory>("All");
+  const [bookingEntry, setBookingEntry] = useState<BookingEntry | null>(null);
+  const [bookingsOpen, setBookingsOpen] = useState(false);
+  const [bookings, setBookings] = useState<ConfirmedBooking[]>([]);
+  const [bookingsError, setBookingsError] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const servicesById = useMemo(() => new Map(services.map((service) => [service.id, service])), [services]);
+  const studiosById = useMemo(() => new Map(studios.map((studio) => [studio.id, studio])), [studios]);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadBookings() {
+      try {
+        const response = await fetch("/api/bookings", { cache: "no-store" });
+        if (response.status === 401) return;
+
+        const body: unknown = await response.json();
+        if (!response.ok) {
+          const message =
+            typeof body === "object" &&
+            body !== null &&
+            "error" in body &&
+            typeof body.error === "string"
+              ? body.error
+              : "We couldn't load your bookings.";
+          throw new Error(message);
+        }
+        if (
+          typeof body !== "object" ||
+          body === null ||
+          !("bookings" in body) ||
+          !Array.isArray(body.bookings) ||
+          !body.bookings.every(isConfirmedBooking)
+        ) {
+          throw new Error(t("invalidBookingsResponse"));
+        }
+        if (active) setBookings(body.bookings);
+      } catch (error) {
+        if (active) {
+          setBookingsError(error instanceof Error ? error.message : t("bookingsLoadError"));
+        }
+      }
+    }
+
+    void loadBookings();
+    return () => {
+      active = false;
+    };
+  }, [t]);
+
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const filteredLooks = portfolioLooks.filter((look) => {
+    const service = servicesById.get(look.serviceId);
+    const studio = studiosById.get(look.studioId);
+    if (!service || !studio) return false;
+    const categoryMatches = activeCategory === "All" || service.category === activeCategory;
+    const searchMatches =
+      !normalizedQuery ||
+      [look.name, service.name, service.category, studio.name, studio.neighborhood, studio.city]
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(normalizedQuery);
+    return categoryMatches && searchMatches;
+  });
+
+  const filteredStudios = studios.filter((studio) => {
+    const studioServices = studio.serviceIds
+      .map((serviceId) => servicesById.get(serviceId))
+      .filter((service): service is Service => Boolean(service));
+    const categoryMatches =
+      activeCategory === "All" ||
+      studioServices.some((service) => service.category === activeCategory);
+    const searchMatches =
+      !normalizedQuery ||
+      [
+        studio.name,
+        studio.specialty,
+        studio.neighborhood,
+        studio.city,
+        ...studioServices.flatMap((service) => [service.name, service.category]),
+      ]
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(normalizedQuery);
+    return categoryMatches && searchMatches;
+  });
+
+  function getStudioServices(studio: Studio) {
+    return studio.serviceIds
+      .map((serviceId) => servicesById.get(serviceId))
+      .filter((service): service is Service => Boolean(service));
+  }
+
+  function onSelectService(studio: Studio, service: Service, look: PortfolioLook) {
+    setBookingEntry({
+      studio,
+      services: getStudioServices(studio),
+      initialService: service,
+      look,
+      key: `${studio.id}:${look.id}`,
+    });
+  }
+
+  function onSelectStudio(studio: Studio) {
+    setBookingEntry({
+      studio,
+      services: getStudioServices(studio),
+      key: `${studio.id}:studio`,
+    });
+  }
+
+  async function onConfirmBooking(draft: BookingDraft) {
+    const response = await fetch("/api/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(draft),
+    });
+    const body: unknown = await response.json();
+
+    if (!response.ok) {
+      if (response.status === 401) throw new Error("AUTH_REQUIRED");
+      const message =
+        typeof body === "object" &&
+        body !== null &&
+        "error" in body &&
+        typeof body.error === "string"
+          ? body.error
+          : "We couldn't save your booking. Please try again.";
+      throw new Error(message);
+    }
+
+    if (
+      typeof body !== "object" ||
+      body === null ||
+      !("booking" in body) ||
+      !isConfirmedBooking(body.booking)
+    ) {
+      throw new Error(t("invalidBookingConfirmation"));
+    }
+
+    const savedBooking = body.booking;
+    setBookings((current) => [savedBooking, ...current]);
+    setBookingsError("");
+    return savedBooking;
+  }
+
+  return (
+    <main className="min-h-screen bg-canvas pb-24 md:pb-12">
+      <Navbar bookingCount={bookings.length} onOpenBookings={() => setBookingsOpen(true)} />
+      <HeroSection
+        activeCategory={activeCategory}
+        categories={categories}
+        onCategoryChange={setActiveCategory}
+        onSearchChange={setQuery}
+        query={query}
+        searchRef={searchRef}
+      />
+
+      <LookbookGrid
+        looks={filteredLooks}
+        servicesById={servicesById}
+        studiosById={studiosById}
+        onSelectService={onSelectService}
+      />
+
+      <section id="studios" className="border-t border-blush/60 bg-[#F6F1EA] px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:px-12">
+        <div className="mx-auto max-w-7xl">
+          {fallbackMessage && (
+            <p role="status" className="mb-5 rounded-2xl border border-blush bg-surface px-4 py-3 text-xs text-muted">
+              {t("catalogFallback")}
+            </p>
+          )}
+          <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
+            <div>
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">{t("artistsEyebrow")}</p>
+              <h2 className="font-serif text-[30px] font-medium tracking-[-0.035em] text-ink sm:text-4xl">{t("artistsTitle")}</h2>
+            </div>
+            <span className="hidden pb-1 text-sm text-muted sm:block">{t("artistsTagline")}</span>
+          </div>
+          <div className="space-y-4">
+            {filteredStudios.length ? (
+              filteredStudios.map((studio) => (
+                <StudioCard
+                  key={studio.id}
+                  studio={studio}
+                  services={getStudioServices(studio)}
+                  onSelectStudio={onSelectStudio}
+                />
+              ))
+            ) : (
+              <div className="rounded-2xl border border-dashed border-blush bg-surface/60 px-5 py-12 text-center">
+                <p className="font-serif text-2xl text-ink">{t("artistsEmptyTitle")}</p>
+                <p className="mt-2 text-sm text-muted">{t("artistsEmpty")}</p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+      <footer className="px-5 py-7 text-center text-xs text-muted sm:px-8">
+        <span className="font-serif text-base font-semibold tracking-tight text-ink">bela</span>
+        <span className="mx-2 text-blush">·</span>
+        {t("footerTagline")}
+      </footer>
+      <MobileNav bookingCount={bookings.length} onOpenBookings={() => setBookingsOpen(true)} />
+
+      {bookingEntry && (
+        <BookingDrawer
+          key={bookingEntry.key}
+          studio={bookingEntry.studio}
+          services={bookingEntry.services}
+          initialService={bookingEntry.initialService}
+          look={bookingEntry.look}
+          onClose={() => setBookingEntry(null)}
+          onConfirm={onConfirmBooking}
+        />
+      )}
+      {bookingsOpen && (
+        <BookingsDrawer bookings={bookings} onClose={() => setBookingsOpen(false)} />
+      )}
+      {bookingsError && (
+        <p role="status" className="fixed bottom-20 left-1/2 z-40 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-2xl border border-blush bg-surface px-4 py-3 text-center text-xs text-muted shadow-lg md:bottom-5">
+          {bookingsError}
+        </p>
+      )}
+    </main>
+  );
+}
