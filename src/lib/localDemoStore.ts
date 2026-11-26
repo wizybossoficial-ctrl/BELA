@@ -1,0 +1,310 @@
+import { calculateEndTime } from "@/lib/bookingUtils";
+import { isConfirmedBooking } from "@/lib/beautyValidation";
+import type {
+  BookingDraft,
+  ConfirmedBooking,
+  PortfolioLook,
+  Service,
+  Studio,
+} from "@/types/beauty";
+
+export const LOCAL_BOOKINGS_KEY = "bela-confirmed-bookings";
+export const LOCAL_CATALOG_KEY = "bela-static-demo-catalog";
+
+export interface LocalDemoUpload {
+  id: string;
+  name: string;
+  contentType: string;
+  sizeBytes: number;
+  createdAt: string;
+  url: string;
+}
+
+export interface LocalDemoCatalog {
+  studios: Studio[];
+  services: Service[];
+  portfolioLooks: PortfolioLook[];
+  uploads: LocalDemoUpload[];
+}
+
+export interface LocalDemoCatalogSnapshot {
+  catalog: LocalDemoCatalog;
+  error: string;
+}
+
+const catalogChangeEvent = "bela:static-demo-catalog-change";
+let cachedRawCatalog: string | null | undefined;
+let cachedStarterCatalog: LocalDemoCatalog | null = null;
+let cachedInvalidMessage = "";
+let cachedCatalogSnapshot: LocalDemoCatalogSnapshot | null = null;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isStoredStudio(value: unknown): value is Studio {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    typeof value.specialty === "string" &&
+    typeof value.neighborhood === "string" &&
+    typeof value.city === "string" &&
+    typeof value.rating === "number" &&
+    typeof value.reviewCount === "number" &&
+    (value.badge === "In-Salon" ||
+      value.badge === "At-Home Available" ||
+      value.badge === "Both") &&
+    typeof value.coverImageUrl === "string" &&
+    typeof value.description === "string" &&
+    Array.isArray(value.serviceIds) &&
+    value.serviceIds.every((id) => typeof id === "string")
+  );
+}
+
+function isStoredService(value: unknown): value is Service {
+  if (!isRecord(value) || !Array.isArray(value.addons)) return false;
+  return (
+    typeof value.id === "string" &&
+    typeof value.studioId === "string" &&
+    typeof value.name === "string" &&
+    (value.category === "Hair & Braids" ||
+      value.category === "Nails" ||
+      value.category === "Lashes & Brows" ||
+      value.category === "Makeup & Skin") &&
+    typeof value.basePrice === "number" &&
+    typeof value.baseDurationMinutes === "number" &&
+    typeof value.prepNote === "string" &&
+    typeof value.imageUrl === "string" &&
+    value.addons.every(
+      (addon) =>
+        isRecord(addon) &&
+        typeof addon.id === "string" &&
+        typeof addon.name === "string" &&
+        typeof addon.additionalPrice === "number" &&
+        typeof addon.additionalDurationMinutes === "number",
+    )
+  );
+}
+
+function isStoredLook(value: unknown): value is PortfolioLook {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.studioId === "string" &&
+    typeof value.serviceId === "string" &&
+    typeof value.name === "string" &&
+    typeof value.imageUrl === "string"
+  );
+}
+
+function isCatalog(value: unknown): value is LocalDemoCatalog {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.studios) &&
+    value.studios.every(isStoredStudio) &&
+    Array.isArray(value.services) &&
+    value.services.every(isStoredService) &&
+    Array.isArray(value.portfolioLooks) &&
+    value.portfolioLooks.every(isStoredLook) &&
+    Array.isArray(value.uploads)
+  );
+}
+
+function isUpload(value: unknown): value is LocalDemoUpload {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    typeof value.contentType === "string" &&
+    typeof value.sizeBytes === "number" &&
+    typeof value.createdAt === "string" &&
+    typeof value.url === "string"
+  );
+}
+
+export function readLocalDemoCatalog(
+  invalidMessage = "Saved demo catalog data is invalid.",
+): LocalDemoCatalog {
+  const raw = window.localStorage.getItem(LOCAL_CATALOG_KEY);
+  if (!raw) {
+    return { studios: [], services: [], portfolioLooks: [], uploads: [] };
+  }
+
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new Error(invalidMessage);
+  }
+
+  if (!isCatalog(value) || !value.uploads.every(isUpload)) {
+    throw new Error(invalidMessage);
+  }
+  return value;
+}
+
+export function saveLocalDemoCatalog(catalog: LocalDemoCatalog) {
+  window.localStorage.setItem(LOCAL_CATALOG_KEY, JSON.stringify(catalog));
+  window.dispatchEvent(new Event(catalogChangeEvent));
+}
+
+export function subscribeToLocalDemoCatalog(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(catalogChangeEvent, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(catalogChangeEvent, onChange);
+  };
+}
+
+export function getLocalDemoCatalogSnapshot(
+  starterCatalog: LocalDemoCatalog,
+  invalidMessage: string,
+): LocalDemoCatalogSnapshot {
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(LOCAL_CATALOG_KEY);
+  } catch (error) {
+    if (
+      cachedRawCatalog === undefined &&
+      starterCatalog === cachedStarterCatalog &&
+      invalidMessage === cachedInvalidMessage &&
+      cachedCatalogSnapshot
+    ) {
+      return cachedCatalogSnapshot;
+    }
+    cachedCatalogSnapshot = {
+      catalog: starterCatalog,
+      error: error instanceof Error ? error.message : invalidMessage,
+    };
+    cachedRawCatalog = undefined;
+    cachedStarterCatalog = starterCatalog;
+    cachedInvalidMessage = invalidMessage;
+    return cachedCatalogSnapshot;
+  }
+  if (!raw) {
+    if (
+      raw === cachedRawCatalog &&
+      starterCatalog === cachedStarterCatalog &&
+      invalidMessage === cachedInvalidMessage &&
+      cachedCatalogSnapshot
+    ) {
+      return cachedCatalogSnapshot;
+    }
+    cachedCatalogSnapshot = { catalog: starterCatalog, error: "" };
+    cachedRawCatalog = raw;
+    cachedStarterCatalog = starterCatalog;
+    cachedInvalidMessage = invalidMessage;
+    return cachedCatalogSnapshot;
+  }
+  if (
+    raw === cachedRawCatalog &&
+    starterCatalog === cachedStarterCatalog &&
+    invalidMessage === cachedInvalidMessage &&
+    cachedCatalogSnapshot
+  ) {
+    return cachedCatalogSnapshot;
+  }
+
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    value = null;
+  }
+
+  if (!isCatalog(value) || !value.uploads.every(isUpload)) {
+    cachedCatalogSnapshot = { catalog: starterCatalog, error: invalidMessage };
+  } else {
+    const mergeById = <T extends { id: string }>(starter: T[], local: T[]) => {
+      const localIds = new Set(local.map((item) => item.id));
+      return [...starter.filter((item) => !localIds.has(item.id)), ...local];
+    };
+    cachedCatalogSnapshot = {
+      catalog: {
+        ...starterCatalog,
+        studios: mergeById(starterCatalog.studios, value.studios),
+        services: mergeById(starterCatalog.services, value.services),
+        portfolioLooks: mergeById(
+          starterCatalog.portfolioLooks,
+          value.portfolioLooks,
+        ),
+        uploads: value.uploads,
+      },
+      error: "",
+    };
+  }
+  cachedRawCatalog = raw;
+  cachedStarterCatalog = starterCatalog;
+  cachedInvalidMessage = invalidMessage;
+  return cachedCatalogSnapshot;
+}
+
+export function readLocalBookings(
+  invalidMessage = "Saved booking data is invalid.",
+): ConfirmedBooking[] {
+  const raw = window.localStorage.getItem(LOCAL_BOOKINGS_KEY);
+  if (!raw) return [];
+
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new Error(invalidMessage);
+  }
+  if (!Array.isArray(value) || !value.every(isConfirmedBooking)) {
+    throw new Error(invalidMessage);
+  }
+  return value;
+}
+
+export function saveLocalBooking(
+  booking: ConfirmedBooking,
+  invalidMessage?: string,
+) {
+  const bookings = readLocalBookings(invalidMessage);
+  const updatedBookings = [
+    booking,
+    ...bookings.filter((saved) => saved.id !== booking.id),
+  ];
+  window.localStorage.setItem(
+    LOCAL_BOOKINGS_KEY,
+    JSON.stringify(updatedBookings),
+  );
+  return updatedBookings;
+}
+
+export function createLocalBooking(draft: BookingDraft): ConfirmedBooking {
+  const totalPrice = draft.items.reduce(
+    (total, item) =>
+      total +
+      item.service.basePrice +
+      item.selectedAddons.reduce(
+        (addonTotal, addon) => addonTotal + addon.additionalPrice,
+        0,
+      ),
+    0,
+  );
+  const totalDurationMinutes = draft.items.reduce(
+    (total, item) =>
+      total +
+      item.service.baseDurationMinutes +
+      item.selectedAddons.reduce(
+        (addonTotal, addon) => addonTotal + addon.additionalDurationMinutes,
+        0,
+      ),
+    0,
+  );
+  const referenceNumber = Math.floor(1000 + Math.random() * 9000);
+
+  return {
+    ...draft,
+    id: crypto.randomUUID(),
+    referenceCode: `BELA-${referenceNumber}`,
+    endTime: calculateEndTime(draft.timeSlot, totalDurationMinutes),
+    totalPrice: Math.round(totalPrice * 100) / 100,
+    totalDurationMinutes,
+    createdAt: new Date().toISOString(),
+  };
+}

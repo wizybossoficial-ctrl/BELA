@@ -1,5 +1,3 @@
-import AuthForm from "@/components/AuthForm";
-
 type AuthPageProps = {
   searchParams: Promise<{ redirectTo?: string | string[] }>;
 };
@@ -18,7 +16,12 @@ function getSafeRedirectPath(value: string | string[] | undefined) {
 }
 
 export default async function AuthPage({ searchParams }: AuthPageProps) {
-  const params = await searchParams;
+  if (process.env.NEXT_PUBLIC_STATIC_EXPORT === "true") {
+    const StaticAuthPage = (await import("@/components/StaticAuthPage")).default;
+    return <StaticAuthPage />;
+  }
 
+  const params = await searchParams;
+  const AuthForm = (await import("@/components/AuthForm")).default;
   return <AuthForm redirectTo={getSafeRedirectPath(params.redirectTo)} />;
 }

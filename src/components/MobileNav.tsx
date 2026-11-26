@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Bookmark, CalendarDays, Compass, UserRound } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 
@@ -33,7 +34,9 @@ export default function MobileNav({ bookingCount, onOpenBookings }: MobileNavPro
             </>
           );
           const className = `flex min-w-16 flex-col items-center gap-1 py-1 text-[10px] font-medium ${active ? "text-accent" : "text-muted"}`;
-          return href ? (
+          return href?.startsWith("/") ? (
+            <Link key={label} href={href} className={className}>{content}</Link>
+          ) : href ? (
             <a key={label} href={href} className={className}>{content}</a>
           ) : (
             <button key={label} type="button" onClick={onOpenBookings} className={className}>{content}</button>

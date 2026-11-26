@@ -1,5 +1,6 @@
 import type {
   ConfirmedBooking,
+  PortfolioLook,
   SelectedServiceItem,
   Service,
   ServiceAddon,
@@ -10,7 +11,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function isServiceAddon(value: unknown): value is ServiceAddon {
+export function isServiceAddon(value: unknown): value is ServiceAddon {
   if (!isRecord(value)) return false;
   return (
     typeof value.id === "string" &&
@@ -20,7 +21,7 @@ function isServiceAddon(value: unknown): value is ServiceAddon {
   );
 }
 
-function isService(value: unknown): value is Service {
+export function isService(value: unknown): value is Service {
   if (!isRecord(value)) return false;
   const categories = ["Hair & Braids", "Nails", "Lashes & Brows", "Makeup & Skin"];
   return (
@@ -38,7 +39,7 @@ function isService(value: unknown): value is Service {
   );
 }
 
-function isStudio(value: unknown): value is Studio {
+export function isStudio(value: unknown): value is Studio {
   if (!isRecord(value)) return false;
   return (
     typeof value.id === "string" &&
@@ -55,6 +56,22 @@ function isStudio(value: unknown): value is Studio {
     typeof value.description === "string" &&
     Array.isArray(value.serviceIds) &&
     value.serviceIds.every((serviceId) => typeof serviceId === "string")
+  );
+}
+
+export function isPortfolioLook(value: unknown): value is PortfolioLook {
+  if (!isRecord(value)) return false;
+  const categories = ["Hair & Braids", "Nails", "Lashes & Brows", "Makeup & Skin"];
+  return (
+    typeof value.id === "string" &&
+    typeof value.studioId === "string" &&
+    typeof value.serviceId === "string" &&
+    typeof value.name === "string" &&
+    typeof value.imageUrl === "string" &&
+    (value.category === undefined ||
+      (typeof value.category === "string" &&
+        categories.includes(value.category))) &&
+    (value.uploadId === undefined || typeof value.uploadId === "string")
   );
 }
 

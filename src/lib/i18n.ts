@@ -220,6 +220,18 @@ const english = {
   lookTitlePlaceholder: "Soft knotless, waist length",
   oneSelected: "item selected",
   manySelected: "items selected",
+  staticAuthMessage: "Sign-in is unavailable on the GitHub Pages demo. Open the local stylist workspace to try the dashboard.",
+  demoMode: "Demo mode",
+  demoStylistName: "Demo stylist",
+  demoImageTooLarge: "Choose an image smaller than 2 MB for the local demo.",
+  demoImageReadError: "We couldn't read this image for the local demo.",
+  demoImageFormats: "JPEG, PNG or WebP · local demo: under 2 MB",
+  localCatalogInvalid: "Saved demo catalog data is invalid. Clear the BELA demo catalog and try again.",
+  localBookingsInvalid: "Saved booking data is invalid. Clear the BELA booking data and try again.",
+  staticDemoTitle: "Try the stylist workspace",
+  localBookingSaved: "Your confirmation is saved in this browser.",
+  localBookingSavedLabel: "Saved on this device",
+  noServicesYet: "Your studio is ready. Add a service using the form beside this list.",
 } as const;
 
 type TranslationKey = keyof typeof english;
@@ -440,6 +452,18 @@ const portuguese: Record<TranslationKey, string> = {
   lookTitlePlaceholder: "Tranças knotless suaves até a cintura",
   oneSelected: "serviço selecionado",
   manySelected: "serviços selecionados",
+  staticAuthMessage: "O acesso por conta não está disponível na demonstração do GitHub Pages. Abra o espaço profissional local para testar o painel.",
+  demoMode: "Modo de demonstração",
+  demoStylistName: "Profissional de demonstração",
+  demoImageTooLarge: "Escolha uma imagem menor que 2 MB para a demonstração local.",
+  demoImageReadError: "Não foi possível ler esta imagem para a demonstração local.",
+  demoImageFormats: "JPEG, PNG ou WebP · demonstração local: até 2 MB",
+  localCatalogInvalid: "Os dados salvos do catálogo de demonstração são inválidos. Limpe o catálogo BELA e tente novamente.",
+  localBookingsInvalid: "Os dados salvos dos agendamentos são inválidos. Limpe os agendamentos BELA e tente novamente.",
+  staticDemoTitle: "Experimente o espaço profissional",
+  localBookingSaved: "Sua confirmação foi salva neste navegador.",
+  localBookingSavedLabel: "Salvo neste dispositivo",
+  noServicesYet: "Seu estúdio está pronto. Adicione um serviço pelo formulário ao lado.",
 };
 
 const french: Record<TranslationKey, string> = {
@@ -658,6 +682,18 @@ const french: Record<TranslationKey, string> = {
   lookTitlePlaceholder: "Tresses knotless souples, longueur taille",
   oneSelected: "prestation sélectionnée",
   manySelected: "prestations sélectionnées",
+  staticAuthMessage: "La connexion n'est pas disponible dans la démo GitHub Pages. Ouvrez l'espace professionnel local pour découvrir le tableau de bord.",
+  demoMode: "Mode démo",
+  demoStylistName: "Styliste de démonstration",
+  demoImageTooLarge: "Choisissez une image de moins de 2 Mo pour la démo locale.",
+  demoImageReadError: "Impossible de lire cette image pour la démo locale.",
+  demoImageFormats: "JPEG, PNG ou WebP · démo locale : moins de 2 Mo",
+  localCatalogInvalid: "Les données du catalogue de démonstration sont invalides. Effacez le catalogue BELA et réessayez.",
+  localBookingsInvalid: "Les données de réservation sont invalides. Effacez les réservations BELA et réessayez.",
+  staticDemoTitle: "Découvrez l'espace professionnel",
+  localBookingSaved: "Votre confirmation est enregistrée dans ce navigateur.",
+  localBookingSavedLabel: "Enregistré sur cet appareil",
+  noServicesYet: "Votre studio est prêt. Ajoutez une prestation avec le formulaire à côté.",
 };
 
 const translations: Record<Locale, Record<TranslationKey, string>> = {

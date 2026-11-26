@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import BookingDrawer from "@/components/BookingDrawer";
 import BookingsDrawer from "@/components/BookingsDrawer";
 import HeroSection from "@/components/HeroSection";
@@ -9,7 +15,19 @@ import MobileNav from "@/components/MobileNav";
 import Navbar from "@/components/Navbar";
 import StudioCard from "@/components/StudioCard";
 import { useLanguage } from "@/components/LanguageProvider";
-import { isConfirmedBooking } from "@/lib/beautyValidation";
+import {
+  isConfirmedBooking,
+  isPortfolioLook,
+  isService,
+  isStudio,
+} from "@/lib/beautyValidation";
+import {
+  createLocalBooking,
+  getLocalDemoCatalogSnapshot,
+  readLocalBookings,
+  saveLocalBooking,
+  subscribeToLocalDemoCatalog,
+} from "@/lib/localDemoStore";
 import type { CatalogData } from "@/lib/catalog";
 import type {
   BookingDraft,
@@ -19,6 +37,7 @@ import type {
   Service,
   Studio,
 } from "@/types/beauty";
+import type { LocalDemoCatalog } from "@/lib/localDemoStore";
 
 interface BookingEntry {
   studio: Studio;
@@ -28,14 +47,77 @@ interface BookingEntry {
   key: string;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isCatalogData(value: unknown): value is CatalogData {
+  if (!isRecord(value)) return false;
+  const data = value;
+  const categoryKeys = [
+    "All",
+    "Hair & Braids",
+    "Nails",
+    "Lashes & Brows",
+    "Makeup & Skin",
+  ];
+  return (
+    Array.isArray(data.categories) &&
+    data.categories.every(
+      (category) =>
+        typeof category === "string" && categoryKeys.includes(category),
+    ) &&
+    Array.isArray(data.studios) &&
+    data.studios.every(isStudio) &&
+    Array.isArray(data.services) &&
+    data.services.every(isService) &&
+    Array.isArray(data.portfolioLooks) &&
+    data.portfolioLooks.every(isPortfolioLook) &&
+    typeof data.fallbackMessage === "string"
+  );
+}
+
 export default function DiscoveryPageClient({
   categories,
-  portfolioLooks,
-  services,
-  studios,
+  portfolioLooks: initialLooks,
+  services: initialServices,
+  studios: initialStudios,
   fallbackMessage,
 }: CatalogData) {
   const { t } = useLanguage();
+  const isStaticExport = process.env.NEXT_PUBLIC_STATIC_EXPORT === "true";
+  const starterCatalog = useMemo<LocalDemoCatalog>(
+    () => ({
+      studios: initialStudios,
+      services: initialServices,
+      portfolioLooks: initialLooks,
+      uploads: [],
+    }),
+    [initialLooks, initialServices, initialStudios],
+  );
+  const serverCatalogSnapshot = useMemo(
+    () => ({ catalog: starterCatalog, error: "" }),
+    [starterCatalog],
+  );
+  const catalogSnapshot = useSyncExternalStore(
+    subscribeToLocalDemoCatalog,
+    () => getLocalDemoCatalogSnapshot(starterCatalog, t("localCatalogInvalid")),
+    () => serverCatalogSnapshot,
+  );
+  const [remoteCatalog, setRemoteCatalog] = useState<CatalogData | null>(null);
+  const [catalogLoadError, setCatalogLoadError] = useState("");
+  const catalog = isStaticExport
+    ? catalogSnapshot.catalog
+    : remoteCatalog ?? starterCatalog;
+  const portfolioLooks = catalog.portfolioLooks;
+  const services = catalog.services;
+  const studios = catalog.studios;
+  const catalogError = isStaticExport
+    ? catalogSnapshot.error
+    : catalogLoadError;
+  const activeFallbackMessage = isStaticExport
+    ? fallbackMessage
+    : remoteCatalog?.fallbackMessage ?? "";
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<DiscoveryCategory>("All");
   const [bookingEntry, setBookingEntry] = useState<BookingEntry | null>(null);
@@ -48,10 +130,43 @@ export default function DiscoveryPageClient({
   const studiosById = useMemo(() => new Map(studios.map((studio) => [studio.id, studio])), [studios]);
 
   useEffect(() => {
+    if (isStaticExport) return;
+    let active = true;
+
+    async function loadCatalog() {
+      try {
+        const response = await fetch("/api/catalog", { cache: "no-store" });
+        const body: unknown = await response.json();
+        if (!response.ok || !isCatalogData(body)) {
+          throw new Error(t("invalidResponse"));
+        }
+        if (active) {
+          setRemoteCatalog(body);
+          setCatalogLoadError("");
+        }
+      } catch (error) {
+        console.error("Unable to refresh the BELA catalog.", error);
+        if (active) setCatalogLoadError(t("catalogFallback"));
+      }
+    }
+
+    void loadCatalog();
+    return () => {
+      active = false;
+    };
+  }, [isStaticExport, t]);
+
+  useEffect(() => {
     let active = true;
 
     async function loadBookings() {
       try {
+        if (isStaticExport) {
+          const localBookings = readLocalBookings(t("localBookingsInvalid"));
+          if (active) setBookings(localBookings);
+          return;
+        }
+
         const response = await fetch("/api/bookings", { cache: "no-store" });
         if (response.status === 401) return;
 
@@ -87,7 +202,7 @@ export default function DiscoveryPageClient({
     return () => {
       active = false;
     };
-  }, [t]);
+  }, [isStaticExport, t]);
 
   const normalizedQuery = query.trim().toLocaleLowerCase();
   const filteredLooks = portfolioLooks.filter((look) => {
@@ -151,6 +266,13 @@ export default function DiscoveryPageClient({
   }
 
   async function onConfirmBooking(draft: BookingDraft) {
+    if (isStaticExport) {
+      const savedBooking = createLocalBooking(draft);
+      setBookings(saveLocalBooking(savedBooking, t("localBookingsInvalid")));
+      setBookingsError("");
+      return savedBooking;
+    }
+
     const response = await fetch("/api/bookings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -206,9 +328,14 @@ export default function DiscoveryPageClient({
 
       <section id="studios" className="border-t border-blush/60 bg-[#F6F1EA] px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:px-12">
         <div className="mx-auto max-w-7xl">
-          {fallbackMessage && (
+          {activeFallbackMessage && (
             <p role="status" className="mb-5 rounded-2xl border border-blush bg-surface px-4 py-3 text-xs text-muted">
               {t("catalogFallback")}
+            </p>
+          )}
+          {catalogError && (
+            <p role="alert" className="mb-5 rounded-2xl border border-blush bg-surface px-4 py-3 text-xs text-muted">
+              {catalogError}
             </p>
           )}
           <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">

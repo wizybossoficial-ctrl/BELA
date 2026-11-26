@@ -22,3 +22,17 @@ The Neon services and private `uploads` bucket are declared in `neon.ts`; use `n
 - Stylists can upload private JPEG, PNG, and WebP inspiration images. Preview URLs are signed and expire after 15 minutes.
 
 Run `npm run lint` and `npm run build` to validate changes.
+
+## GitHub Pages demo
+
+Push to `main` to build and deploy the static demo to GitHub Pages. The Pages build uses the starter catalog and local browser storage for bookings, stylist profiles, services, and lookbook posts; Neon APIs and account sign-in are unavailable in this demo.
+
+To build the export locally in PowerShell:
+
+```powershell
+$env:GITHUB_PAGES = "true"
+$env:NEXT_PUBLIC_STATIC_EXPORT = "true"
+npm run build
+Remove-Item Env:GITHUB_PAGES
+Remove-Item Env:NEXT_PUBLIC_STATIC_EXPORT
+```

@@ -1,6 +1,4 @@
 import { categories as fallbackCategories, portfolioLooks as fallbackLooks, services as fallbackServices, studios as fallbackStudios } from "@/data/mockBeautyData";
-import { files } from "@/lib/storage";
-import { sql } from "@/lib/db";
 import type {
   DiscoveryCategory,
   PortfolioLook,
@@ -67,6 +65,16 @@ export interface CatalogData {
   fallbackMessage: string;
 }
 
+export function getStarterCatalogData(fallbackMessage = ""): CatalogData {
+  return {
+    categories: fallbackCategories,
+    studios: fallbackStudios,
+    services: fallbackServices,
+    portfolioLooks: fallbackLooks,
+    fallbackMessage,
+  };
+}
+
 export function studioFromRow(row: StudioRow, serviceIds: string[] = []): Studio {
   return {
     id: row.id,
@@ -111,7 +119,18 @@ export function addonFromRow(row: AddonRow): ServiceAddon {
 }
 
 export async function getCatalogData(): Promise<CatalogData> {
+  if (
+    process.env.NEXT_PUBLIC_STATIC_EXPORT === "true" ||
+    !process.env.DATABASE_URL
+  ) {
+    return getStarterCatalogData();
+  }
+
   try {
+    const [{ sql }, { files }] = await Promise.all([
+      import("@/lib/db"),
+      import("@/lib/storage"),
+    ]);
     const [studioResults, serviceResults, addonResults, lookResults] = await Promise.all([
       sql`
         SELECT studio.id, studio.owner_user_id, studio.name, studio.tagline, studio.neighborhood,
@@ -199,13 +218,7 @@ export async function getCatalogData(): Promise<CatalogData> {
     );
 
     if (!catalogStudios.length) {
-      return {
-        categories: fallbackCategories,
-        studios: fallbackStudios,
-        services: fallbackServices,
-        portfolioLooks: fallbackLooks,
-        fallbackMessage: "",
-      };
+      return getStarterCatalogData();
     }
 
     return {
@@ -217,12 +230,8 @@ export async function getCatalogData(): Promise<CatalogData> {
     };
   } catch (error) {
     console.error("Unable to load the BELA catalog from Neon.", error);
-    return {
-      categories: fallbackCategories,
-      studios: fallbackStudios,
-      services: fallbackServices,
-      portfolioLooks: fallbackLooks,
-      fallbackMessage: "We’re showing the starter collection while live listings are unavailable.",
-    };
+    return getStarterCatalogData(
+      "We’re showing the starter collection while live listings are unavailable.",
+    );
   }
 }

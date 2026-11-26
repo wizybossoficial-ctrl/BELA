@@ -13,32 +13,31 @@ import {
   Scissors,
   Upload,
 } from "lucide-react";
-import { authClient } from "@/lib/auth/client";
 import {
   formatBookingDate,
   formatDuration,
   getStylistWhatsAppUrl,
 } from "@/lib/bookingUtils";
 import { isConfirmedBooking } from "@/lib/beautyValidation";
+import {
+  readLocalBookings,
+  readLocalDemoCatalog,
+  saveLocalDemoCatalog,
+  type LocalDemoUpload,
+} from "@/lib/localDemoStore";
 import { useLanguage } from "@/components/LanguageProvider";
 import { interpolate, translateCategory, translateServiceMode } from "@/lib/i18n";
-import { categories } from "@/data/mockBeautyData";
+import { categories, studios as fallbackStudios } from "@/data/mockBeautyData";
 import type {
   ConfirmedBooking,
+  PortfolioLook,
   Service,
   ServiceCategory,
   Studio,
   StudioServiceMode,
 } from "@/types/beauty";
 
-interface StudioUpload {
-  id: string;
-  name: string;
-  contentType: string;
-  sizeBytes: number;
-  createdAt: string;
-  url: string;
-}
+type StudioUpload = LocalDemoUpload;
 
 interface StudioProfile extends Studio {
   coverImageUploadId: string | null;
@@ -46,6 +45,7 @@ interface StudioProfile extends Studio {
 
 interface StudioDashboardProps {
   userName: string;
+  staticMode?: boolean;
 }
 
 interface AddonDraft {
@@ -177,6 +177,25 @@ function createEmptyAddons(): AddonDraft[] {
   ];
 }
 
+function readFileAsDataUrl(file: File, errorMessage: string) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error(errorMessage));
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        reject(new Error(errorMessage));
+        return;
+      }
+      resolve(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function createLocalId(prefix: string) {
+  return `${prefix}-${crypto.randomUUID()}`;
+}
+
 function Field({
   label,
   children,
@@ -195,7 +214,10 @@ function Field({
 const inputClass =
   "mt-1.5 h-11 w-full rounded-xl border border-blush bg-surface px-3 text-sm text-ink outline-none transition focus:border-accent";
 
-export default function StudioDashboard({ userName }: StudioDashboardProps) {
+export default function StudioDashboard({
+  userName,
+  staticMode = false,
+}: StudioDashboardProps) {
   const { locale, t } = useLanguage();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<DashboardTab>("profile");
@@ -215,12 +237,56 @@ export default function StudioDashboard({ userName }: StudioDashboardProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const displayUserName = staticMode ? t("demoStylistName") : userName;
 
   useEffect(() => {
     let active = true;
 
     async function loadDashboard() {
       try {
+        if (staticMode) {
+          const localCatalog = readLocalDemoCatalog(t("localCatalogInvalid"));
+          const loadedProfile = localCatalog.studios[0] ?? null;
+          const localBookings = readLocalBookings(t("localBookingsInvalid"));
+          if (!active) return;
+
+          if (loadedProfile) {
+            const coverImageUploadId =
+              "coverImageUploadId" in loadedProfile &&
+              (typeof loadedProfile.coverImageUploadId === "string" ||
+                loadedProfile.coverImageUploadId === null)
+                ? loadedProfile.coverImageUploadId
+                : null;
+            const studioProfile: StudioProfile = {
+              ...loadedProfile,
+              coverImageUploadId,
+            };
+            setProfile(studioProfile);
+            setProfileForm({
+              name: studioProfile.name,
+              tagline: studioProfile.specialty,
+              neighborhood: studioProfile.neighborhood,
+              serviceMode: studioProfile.badge,
+              whatsappNumber: studioProfile.whatsappNumber ?? "",
+              coverImageUploadId: studioProfile.coverImageUploadId ?? "",
+            });
+          }
+          setServices(
+            localCatalog.services.filter(
+              (service) => !loadedProfile || service.studioId === loadedProfile.id,
+            ),
+          );
+          setUploads(localCatalog.uploads);
+          setBookings(
+            loadedProfile
+              ? localBookings.filter(
+                  (booking) => booking.studio.id === loadedProfile.id,
+                )
+              : [],
+          );
+          return;
+        }
+
         const [profileResponse, serviceResponse, uploadResponse, bookingResponse] =
           await Promise.all([
             fetch("/api/studio/profile", { cache: "no-store" }),
@@ -282,7 +348,7 @@ export default function StudioDashboard({ userName }: StudioDashboardProps) {
     return () => {
       active = false;
     };
-  }, [router, t]);
+  }, [router, staticMode, t]);
 
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -299,6 +365,35 @@ export default function StudioDashboard({ userName }: StudioDashboardProps) {
     formData.set("file", selectedFile);
 
     try {
+      if (staticMode) {
+        if (selectedFile.size > 2_000_000) {
+          throw new Error(t("demoImageTooLarge"));
+        }
+        if (
+          !["image/jpeg", "image/png", "image/webp"].includes(selectedFile.type)
+        ) {
+          throw new Error(t("invalidUpload"));
+        }
+        const upload: StudioUpload = {
+          id: createLocalId("upload"),
+          name: selectedFile.name,
+          contentType: selectedFile.type,
+          sizeBytes: selectedFile.size,
+          createdAt: new Date().toISOString(),
+          url: await readFileAsDataUrl(selectedFile, t("demoImageReadError")),
+        };
+        const catalog = readLocalDemoCatalog(t("localCatalogInvalid"));
+        saveLocalDemoCatalog({
+          ...catalog,
+          uploads: [upload, ...catalog.uploads],
+        });
+        setUploads((current) => [upload, ...current]);
+        setSelectedFile(null);
+        form.reset();
+        setSuccessMessage(t("saveImageSuccess"));
+        return;
+      }
+
       const response = await fetch("/api/uploads", { method: "POST", body: formData });
       const body = await readJson(response, t("genericRequestError"));
       if (!isStudioUpload(body.upload)) throw new Error(t("invalidUpload"));
@@ -321,6 +416,47 @@ export default function StudioDashboard({ userName }: StudioDashboardProps) {
     setSuccessMessage("");
     setIsSaving(true);
     try {
+      if (staticMode) {
+        const catalog = readLocalDemoCatalog(t("localCatalogInvalid"));
+        const studioId = profile?.id ?? createLocalId("studio");
+        const selectedUpload = uploads.find(
+          (upload) => upload.id === profileForm.coverImageUploadId,
+        );
+        const studioServices = catalog.services.filter(
+          (service) => service.studioId === studioId,
+        );
+        const savedProfile: StudioProfile = {
+          id: studioId,
+          ownerUserId: "github-pages-demo",
+          name: profileForm.name.trim(),
+          specialty: profileForm.tagline.trim() || profileForm.name.trim(),
+          neighborhood: profileForm.neighborhood.trim(),
+          city: profile?.city ?? fallbackStudios[0].city,
+          rating: profile?.rating ?? 5,
+          reviewCount: profile?.reviewCount ?? 0,
+          badge: profileForm.serviceMode,
+          serviceMode: profileForm.serviceMode,
+          coverImageUrl:
+            selectedUpload?.url ??
+            profile?.coverImageUrl ??
+            fallbackStudios[0].coverImageUrl,
+          description:
+            profile?.description ||
+            profileForm.tagline.trim() ||
+            profileForm.name.trim(),
+          serviceIds: studioServices.map((service) => service.id),
+          whatsappNumber: profileForm.whatsappNumber.trim() || undefined,
+          coverImageUploadId: selectedUpload?.id ?? profile?.coverImageUploadId ?? null,
+        };
+        saveLocalDemoCatalog({
+          ...catalog,
+          studios: [savedProfile],
+        });
+        setProfile(savedProfile);
+        setSuccessMessage(t("saveProfileSuccess"));
+        return;
+      }
+
       const response = await fetch("/api/studio/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -358,6 +494,45 @@ export default function StudioDashboard({ userName }: StudioDashboardProps) {
       }));
 
     try {
+      if (staticMode) {
+        if (!profile) throw new Error(t("saveProfileFirst"));
+        const catalog = readLocalDemoCatalog(t("localCatalogInvalid"));
+        const serviceId = createLocalId("service");
+        const savedService: Service = {
+          id: serviceId,
+          studioId: profile.id,
+          name: serviceForm.name.trim(),
+          category: serviceForm.category,
+          basePrice: Number(serviceForm.price),
+          baseDurationMinutes: Number(serviceForm.durationMinutes),
+          prepNote: serviceForm.prepNote.trim(),
+          imageUrl: profile.coverImageUrl,
+          description: "",
+          addons: addons.map((addon) => ({
+            id: createLocalId("addon"),
+            name: addon.name,
+            additionalPrice: addon.price,
+            additionalDurationMinutes: addon.durationMinutes,
+          })),
+        };
+        const savedProfile = {
+          ...profile,
+          serviceIds: [serviceId, ...profile.serviceIds],
+        };
+        const nextServices = [savedService, ...catalog.services];
+        saveLocalDemoCatalog({
+          ...catalog,
+          studios: [savedProfile],
+          services: nextServices,
+        });
+        setProfile(savedProfile);
+        setServices((current) => [savedService, ...current]);
+        setServiceForm(createEmptyService());
+        setAddonDrafts(createEmptyAddons());
+        setSuccessMessage(t("saveServiceSuccess"));
+        return;
+      }
+
       const response = await fetch("/api/studio/services", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -390,6 +565,33 @@ export default function StudioDashboard({ userName }: StudioDashboardProps) {
     setSuccessMessage("");
     setIsSaving(true);
     try {
+      if (staticMode) {
+        if (!profile) throw new Error(t("saveProfileFirst"));
+        const catalog = readLocalDemoCatalog(t("localCatalogInvalid"));
+        const service = catalog.services.find(
+          (item) => item.id === lookServiceId && item.studioId === profile.id,
+        );
+        const upload = catalog.uploads.find((item) => item.id === lookUploadId);
+        if (!service || !upload) throw new Error(t("dashboardDataInvalid"));
+        const look: PortfolioLook = {
+          id: createLocalId("look"),
+          studioId: profile.id,
+          serviceId: service.id,
+          name: lookTitle.trim(),
+          category: service.category,
+          imageUrl: upload.url,
+          uploadId: upload.id,
+        };
+        saveLocalDemoCatalog({
+          ...catalog,
+          portfolioLooks: [look, ...catalog.portfolioLooks],
+        });
+        setLookTitle("");
+        setLookUploadId("");
+        setSuccessMessage(t("publishLookSuccess"));
+        return;
+      }
+
       const response = await fetch("/api/studio/looks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -412,6 +614,12 @@ export default function StudioDashboard({ userName }: StudioDashboardProps) {
   }
 
   async function handleSignOut() {
+    if (staticMode) {
+      router.replace("/");
+      return;
+    }
+
+    const { authClient } = await import("@/lib/auth/client");
     const result = await authClient.signOut();
     if (result.error) {
       setErrorMessage(result.error.message ?? t("signOutError"));
@@ -446,9 +654,10 @@ export default function StudioDashboard({ userName }: StudioDashboardProps) {
           <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="font-serif text-4xl tracking-tight text-ink sm:text-5xl">
-                {interpolate(t("welcomeToDashboard"), { name: userName })}
+                {interpolate(t("welcomeToDashboard"), { name: displayUserName })}
               </h1>
               <p className="mt-2 text-sm text-muted">
+                {staticMode ? `${t("demoMode")} · ` : ""}
                 {t("workspaceDescription")}
               </p>
             </div>
@@ -540,7 +749,7 @@ export default function StudioDashboard({ userName }: StudioDashboardProps) {
                   <form onSubmit={handleUpload} className="mt-5 rounded-2xl border border-dashed border-blush bg-canvas/60 p-4">
                     <label className="flex cursor-pointer flex-col items-center gap-2 py-3 text-center">
                       <span className="block text-sm font-semibold text-ink">{selectedFile ? selectedFile.name : t("chooseImage")}</span>
-                      <span className="block text-xs text-muted">{t("imageFormats")}</span>
+                      <span className="block text-xs text-muted">{staticMode ? t("demoImageFormats") : t("imageFormats")}</span>
                       <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(event) => {
                         setSelectedFile(event.target.files?.[0] ?? null);
                         setErrorMessage("");
@@ -602,7 +811,7 @@ export default function StudioDashboard({ userName }: StudioDashboardProps) {
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-5 rounded-2xl border border-dashed border-blush px-4 py-8 text-center text-sm text-muted">{t("createProfileBeforeService")}</p>
+                    <p className="mt-5 rounded-2xl border border-dashed border-blush px-4 py-8 text-center text-sm text-muted">{profile ? t("noServicesYet") : t("createProfileBeforeService")}</p>
                   )}
                 </section>
 

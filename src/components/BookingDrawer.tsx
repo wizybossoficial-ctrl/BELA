@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -187,9 +188,9 @@ export default function BookingDrawer({
               <button type="button" aria-label={t("close")} onClick={onClose} className="rounded-full bg-canvas p-2 text-muted transition hover:text-ink"><X size={18} /></button>
             </div>
             <div className="mb-6 grid h-14 w-14 place-items-center rounded-full bg-accent/10 text-accent"><Check size={26} /></div>
-            <p className="text-xs font-semibold uppercase tracking-[0.17em] text-accent">{t("calendarSaved")}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.17em] text-accent">{process.env.NEXT_PUBLIC_STATIC_EXPORT === "true" ? t("localBookingSavedLabel") : t("calendarSaved")}</p>
             <h2 id="booking-title" className="mt-2 font-serif text-4xl leading-tight tracking-tight text-ink">{t("youreBooked")}</h2>
-            <p className="mt-2 text-sm text-muted">{t("confirmationSaved")}</p>
+            <p className="mt-2 text-sm text-muted">{process.env.NEXT_PUBLIC_STATIC_EXPORT === "true" ? t("localBookingSaved") : t("confirmationSaved")}</p>
             <div className="mt-7 rounded-3xl border border-blush bg-canvas/60 p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -373,7 +374,7 @@ export default function BookingDrawer({
                   <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-xs text-red-800">
                     {saveError}
                     {signInRequired && (
-                      <> <a href="/auth?redirectTo=/" target="_blank" rel="noreferrer" className="font-semibold underline">{t("signInThenReturn")}</a></>
+                      <> <Link href="/auth?redirectTo=/" target="_blank" rel="noreferrer" className="font-semibold underline">{t("signInThenReturn")}</Link></>
                     )}
                   </p>
                 )}
