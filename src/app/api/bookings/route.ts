@@ -10,7 +10,11 @@ import {
   type StudioRow,
 } from "@/lib/catalog";
 import { sql } from "@/lib/db";
-import { calculateEndTime } from "@/lib/bookingUtils";
+import {
+  calculateEndTime,
+  isValidGuineaBissauPhone,
+  normalizeGuineaBissauPhone,
+} from "@/lib/bookingUtils";
 import type {
   BookingDraft,
   ConfirmedBooking,
@@ -139,10 +143,9 @@ async function readBookingDraft(value: unknown): Promise<{ draft: BookingDraft }
 
   if (
     typeof value.clientPhone !== "string" ||
-    value.clientPhone.trim().length < 5 ||
-    value.clientPhone.trim().length > 32
+    !isValidGuineaBissauPhone(value.clientPhone)
   ) {
-    return { error: "Enter a valid phone number." };
+    return { error: "Enter a valid 9-digit Guinea-Bissau phone number." };
   }
 
   if (typeof value.notes !== "string" || value.notes.length > 1000) {
@@ -170,7 +173,7 @@ async function readBookingDraft(value: unknown): Promise<{ draft: BookingDraft }
       date: value.date,
       timeSlot: value.timeSlot,
       clientName: value.clientName.trim(),
-      clientPhone: value.clientPhone.trim(),
+      clientPhone: normalizeGuineaBissauPhone(value.clientPhone),
       notes: value.notes.trim(),
     },
   };

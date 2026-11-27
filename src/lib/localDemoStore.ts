@@ -1,5 +1,5 @@
 import { calculateEndTime } from "@/lib/bookingUtils";
-import { isConfirmedBooking } from "@/lib/beautyValidation";
+import { isConfirmedBooking, isValidPrice } from "@/lib/beautyValidation";
 import type {
   BookingDraft,
   ConfirmedBooking,
@@ -72,7 +72,7 @@ function isStoredService(value: unknown): value is Service {
       value.category === "Nails" ||
       value.category === "Lashes & Brows" ||
       value.category === "Makeup & Skin") &&
-    typeof value.basePrice === "number" &&
+    isValidPrice(value.basePrice) &&
     typeof value.baseDurationMinutes === "number" &&
     typeof value.prepNote === "string" &&
     typeof value.imageUrl === "string" &&
@@ -81,7 +81,7 @@ function isStoredService(value: unknown): value is Service {
         isRecord(addon) &&
         typeof addon.id === "string" &&
         typeof addon.name === "string" &&
-        typeof addon.additionalPrice === "number" &&
+        isValidPrice(addon.additionalPrice) &&
         typeof addon.additionalDurationMinutes === "number",
     )
   );

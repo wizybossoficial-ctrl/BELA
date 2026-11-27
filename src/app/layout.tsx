@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt" className={`${playfairDisplay.variable} ${plusJakartaSans.variable} h-full antialiased`}>
+    <html lang="pt-GW" className={`${playfairDisplay.variable} ${plusJakartaSans.variable} h-full antialiased`}>
       <body className="min-h-full">
         <LanguageProvider>{children}</LanguageProvider>
       </body>

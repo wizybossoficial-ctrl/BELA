@@ -1,6 +1,6 @@
 import { ArrowRight, Clock3, MapPin, Star } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { formatDuration } from "@/lib/bookingUtils";
+import { formatDuration, formatPrice } from "@/lib/bookingUtils";
 import { translateServiceMode } from "@/lib/i18n";
 import type { Service, Studio } from "@/types/beauty";
 
@@ -52,7 +52,7 @@ export default function StudioCard({ studio, services, onSelectStudio }: StudioC
                   <p className="mt-1 flex items-center gap-1.5 text-[10px] text-muted">
                     <Clock3 size={11} /> {formatDuration(service.baseDurationMinutes, locale)}
                     <span aria-hidden="true">·</span>
-                    <span className="font-semibold text-accent">${service.basePrice}</span>
+                    <span className="font-semibold text-accent">{formatPrice(service.basePrice)}</span>
                   </p>
                 </div>
               ))}

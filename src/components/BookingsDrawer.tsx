@@ -1,7 +1,12 @@
 "use client";
 
 import { CalendarDays, Clock3, MapPin, X } from "lucide-react";
-import { formatBookingDate, formatDuration, getWhatsAppUrl } from "@/lib/bookingUtils";
+import {
+  buildWhatsAppBookingUrl,
+  formatBookingDate,
+  formatDuration,
+  formatPrice,
+} from "@/lib/bookingUtils";
 import { useLanguage } from "@/components/LanguageProvider";
 import type { ConfirmedBooking } from "@/types/beauty";
 
@@ -47,7 +52,7 @@ export default function BookingsDrawer({ bookings, onClose }: BookingsDrawerProp
                         <h3 className="mt-1 font-serif text-2xl text-ink">{booking.studio.name}</h3>
                         <p className="mt-1 flex items-center gap-1.5 text-xs text-muted"><MapPin size={13} className="text-accent" />{booking.studio.neighborhood}, {booking.studio.city}</p>
                       </div>
-                      <span className="rounded-full bg-canvas px-2.5 py-1 text-[10px] font-semibold text-ink">${booking.totalPrice}</span>
+                      <span className="rounded-full bg-canvas px-2.5 py-1 text-[10px] font-semibold text-ink">{formatPrice(booking.totalPrice)}</span>
                     </div>
                     <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-y border-blush/70 py-3 text-xs text-muted">
                       <span className="flex items-center gap-1.5"><CalendarDays size={13} className="text-accent" />{formatBookingDate(booking.date, locale)}</span>
@@ -69,7 +74,7 @@ export default function BookingsDrawer({ bookings, onClose }: BookingsDrawerProp
                         </ul>
                       </div>
                     )}
-                    <a href={getWhatsAppUrl(booking, locale)} target="_blank" rel="noreferrer" className="mt-4 flex h-10 items-center justify-center rounded-full border border-blush text-xs font-semibold text-ink transition hover:border-accent hover:text-accent">{t("resendWhatsApp")}</a>
+                    <a href={buildWhatsAppBookingUrl(booking, locale)} target="_blank" rel="noreferrer" className="mt-4 flex h-10 items-center justify-center rounded-full border border-blush text-xs font-semibold text-ink transition hover:border-accent hover:text-accent">{t("resendWhatsApp")}</a>
                   </article>
                 );
               })}

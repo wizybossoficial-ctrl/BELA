@@ -2,10 +2,35 @@ import type { ConfirmedBooking } from "@/types/beauty";
 import { DEFAULT_LOCALE, translate, type Locale } from "@/lib/i18n";
 
 const dateLocales: Record<Locale, string> = {
-  pt: "pt-BR",
+  pt: "pt-GW",
   en: "en-US",
   fr: "fr-FR",
 };
+
+export function getDateLocale(locale: Locale = DEFAULT_LOCALE) {
+  const candidates = locale === "pt" ? [dateLocales.pt, "pt"] : [dateLocales[locale]];
+  return Intl.DateTimeFormat.supportedLocalesOf(candidates)[0] ?? "pt";
+}
+
+export function formatPrice(amount: number) {
+  return `${new Intl.NumberFormat("de-DE", { maximumFractionDigits: 0 }).format(amount)} FCFA`;
+}
+
+export function normalizeGuineaBissauPhone(input: string) {
+  const digits = input.replace(/\D/g, "");
+  return digits.length === 12 && digits.startsWith("245")
+    ? digits.slice(3)
+    : digits;
+}
+
+export function isValidGuineaBissauPhone(input: string) {
+  return /^[49]\d{8}$/.test(normalizeGuineaBissauPhone(input));
+}
+
+export function toWhatsAppDigits(input: string) {
+  const localNumber = normalizeGuineaBissauPhone(input);
+  return /^[49]\d{8}$/.test(localNumber) ? `245${localNumber}` : "";
+}
 
 export function formatDuration(minutes: number, locale: Locale = DEFAULT_LOCALE) {
   const hours = Math.floor(minutes / 60);
@@ -26,7 +51,7 @@ export function formatDuration(minutes: number, locale: Locale = DEFAULT_LOCALE)
 }
 
 export function formatBookingDate(date: string, locale: Locale = DEFAULT_LOCALE) {
-  return new Date(`${date}T12:00:00`).toLocaleDateString(dateLocales[locale], {
+  return new Date(`${date}T12:00:00`).toLocaleDateString(getDateLocale(locale), {
     weekday: "long",
     month: "long",
     day: "numeric",
@@ -53,7 +78,7 @@ export function getBookingSummary(
 
   const date = formatBookingDate(booking.date, locale);
   const time = `${booking.timeSlot}–${booking.endTime}`;
-  const total = `${translate(locale, "totalMessage")}: $${booking.totalPrice} · ${formatDuration(booking.totalDurationMinutes, locale)}`;
+  const total = `${translate(locale, "totalMessage")}: ${formatPrice(booking.totalPrice)} · ${formatDuration(booking.totalDurationMinutes, locale)}`;
 
   return [
     `${translate(locale, "clientBookingPrefix")} ${booking.referenceCode}`,
@@ -73,7 +98,7 @@ export function getStylistBookingSummary(
     return `- ${item.service.name}${addons ? ` + ${addons}` : ""}`;
   });
   const dateAndTime = `${formatBookingDate(booking.date, locale)} · ${booking.timeSlot}–${booking.endTime}.`;
-  const total = `${translate(locale, "totalMessage")}: $${booking.totalPrice} · ${formatDuration(booking.totalDurationMinutes, locale)}.`;
+  const total = `${translate(locale, "totalMessage")}: ${formatPrice(booking.totalPrice)} · ${formatDuration(booking.totalDurationMinutes, locale)}.`;
   const notes = booking.notes
     ? `${translate(locale, "yourNotes")}: ${booking.notes}`
     : "";
@@ -89,19 +114,22 @@ export function getStylistBookingSummary(
     .join("\n");
 }
 
-export function getWhatsAppUrl(
+export function buildWhatsAppBookingUrl(
   booking: ConfirmedBooking,
   locale: Locale = DEFAULT_LOCALE,
 ) {
-  return `https://wa.me/?text=${encodeURIComponent(getBookingSummary(booking, locale))}`;
+  const text = encodeURIComponent(getBookingSummary(booking, locale));
+  const phone = toWhatsAppDigits(booking.studio.whatsappNumber ?? "");
+  return phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
 }
 
 export function getStylistWhatsAppUrl(
   booking: ConfirmedBooking,
   locale: Locale = DEFAULT_LOCALE,
 ) {
-  const phone = booking.clientPhone.replace(/\D/g, "");
-  return `https://wa.me/${phone}?text=${encodeURIComponent(getStylistBookingSummary(booking, locale))}`;
+  const phone = toWhatsAppDigits(booking.clientPhone);
+  const text = encodeURIComponent(getStylistBookingSummary(booking, locale));
+  return phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
 }
 
 export function toLocalDateValue(date: Date) {

@@ -16,9 +16,12 @@ import {
 import {
   formatBookingDate,
   formatDuration,
+  formatPrice,
   getStylistWhatsAppUrl,
+  isValidGuineaBissauPhone,
+  normalizeGuineaBissauPhone,
 } from "@/lib/bookingUtils";
-import { isConfirmedBooking } from "@/lib/beautyValidation";
+import { isConfirmedBooking, isValidPrice } from "@/lib/beautyValidation";
 import {
   readLocalBookings,
   readLocalDemoCatalog,
@@ -96,7 +99,7 @@ function isService(value: unknown): value is Service {
     typeof value.name === "string" &&
     typeof value.category === "string" &&
     serviceCategories.includes(value.category as ServiceCategory) &&
-    typeof value.basePrice === "number" &&
+    isValidPrice(value.basePrice) &&
     typeof value.baseDurationMinutes === "number" &&
     typeof value.prepNote === "string" &&
     typeof value.imageUrl === "string" &&
@@ -105,7 +108,7 @@ function isService(value: unknown): value is Service {
         isRecord(addon) &&
         typeof addon.id === "string" &&
         typeof addon.name === "string" &&
-        typeof addon.additionalPrice === "number" &&
+        isValidPrice(addon.additionalPrice) &&
         typeof addon.additionalDurationMinutes === "number",
     )
   );
@@ -415,6 +418,15 @@ export default function StudioDashboard({
     setErrorMessage("");
     setSuccessMessage("");
     setIsSaving(true);
+    if (
+      profileForm.whatsappNumber.trim() &&
+      !isValidGuineaBissauPhone(profileForm.whatsappNumber)
+    ) {
+      setErrorMessage(t("invalidGuineaBissauPhone"));
+      setIsSaving(false);
+      return;
+    }
+    const whatsappNumber = normalizeGuineaBissauPhone(profileForm.whatsappNumber);
     try {
       if (staticMode) {
         const catalog = readLocalDemoCatalog(t("localCatalogInvalid"));
@@ -445,7 +457,7 @@ export default function StudioDashboard({
             profileForm.tagline.trim() ||
             profileForm.name.trim(),
           serviceIds: studioServices.map((service) => service.id),
-          whatsappNumber: profileForm.whatsappNumber.trim() || undefined,
+          whatsappNumber: whatsappNumber || undefined,
           coverImageUploadId: selectedUpload?.id ?? profile?.coverImageUploadId ?? null,
         };
         saveLocalDemoCatalog({
@@ -460,7 +472,7 @@ export default function StudioDashboard({
       const response = await fetch("/api/studio/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(profileForm),
+        body: JSON.stringify({ ...profileForm, whatsappNumber }),
       });
       const body = await readJson(response, t("genericRequestError"));
       const savedProfile = body.profile;
@@ -492,6 +504,12 @@ export default function StudioDashboard({
         price: Number(addon.price || "0"),
         durationMinutes: Number(addon.durationMinutes || "0"),
       }));
+    const basePrice = Number(serviceForm.price);
+    if (!isValidPrice(basePrice) || addons.some((addon) => !isValidPrice(addon.price))) {
+      setErrorMessage(t("invalidPrice"));
+      setIsSaving(false);
+      return;
+    }
 
     try {
       if (staticMode) {
@@ -503,7 +521,7 @@ export default function StudioDashboard({
           studioId: profile.id,
           name: serviceForm.name.trim(),
           category: serviceForm.category,
-          basePrice: Number(serviceForm.price),
+          basePrice,
           baseDurationMinutes: Number(serviceForm.durationMinutes),
           prepNote: serviceForm.prepNote.trim(),
           imageUrl: profile.coverImageUrl,
@@ -538,7 +556,7 @@ export default function StudioDashboard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...serviceForm,
-          price: Number(serviceForm.price),
+          price: basePrice,
           durationMinutes: Number(serviceForm.durationMinutes),
           addons,
         }),
@@ -728,7 +746,18 @@ export default function StudioDashboard({
                       </select>
                     </Field>
                     <Field label={t("whatsappNumber")}>
-                      <input type="tel" maxLength={32} value={profileForm.whatsappNumber} onChange={(event) => setProfileForm((current) => ({ ...current, whatsappNumber: event.target.value }))} placeholder="+1 555 000 0000" className={inputClass} />
+                      <div className="flex h-11 overflow-hidden rounded-xl border border-blush focus-within:border-accent">
+                        <span className="flex items-center border-r border-blush px-3 text-sm font-medium text-muted">+245</span>
+                        <input type="tel" inputMode="tel" autoComplete="tel-national" maxLength={32} value={profileForm.whatsappNumber} onChange={(event) => setProfileForm((current) => ({ ...current, whatsappNumber: event.target.value }))} onBlur={() => {
+                          if (isValidGuineaBissauPhone(profileForm.whatsappNumber)) {
+                            setProfileForm((current) => ({
+                              ...current,
+                              whatsappNumber: normalizeGuineaBissauPhone(current.whatsappNumber),
+                            }));
+                          }
+                        }} placeholder="966000000" className="min-w-0 flex-1 bg-transparent px-3 text-sm text-ink outline-none placeholder:text-muted/60" />
+                      </div>
+                      <span className="mt-1 block text-[10px] font-normal text-muted">{t("phoneCountryCodeHint")}</span>
                     </Field>
                     <Field label={t("coverImage")}>
                       <select value={profileForm.coverImageUploadId} onChange={(event) => setProfileForm((current) => ({ ...current, coverImageUploadId: event.target.value }))} className={inputClass}>
@@ -795,14 +824,14 @@ export default function StudioDashboard({
                               <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-accent">{translateCategory(locale, service.category)}</p>
                               <h3 className="mt-1 font-serif text-xl text-ink">{service.name}</h3>
                             </div>
-                            <span className="rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-ink">${service.basePrice} · {formatDuration(service.baseDurationMinutes, locale)}</span>
+                            <span className="rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-ink">{formatPrice(service.basePrice)} · {formatDuration(service.baseDurationMinutes, locale)}</span>
                           </div>
                           <p className="mt-2 text-xs leading-5 text-muted">{service.prepNote}</p>
                           {service.addons.length > 0 && (
                             <div className="mt-3 flex flex-wrap gap-2">
                               {service.addons.map((addon) => (
                                 <span key={addon.id} className="rounded-full border border-blush bg-surface px-2.5 py-1 text-[10px] text-muted">
-                                  {addon.name} · +${addon.additionalPrice} · +{formatDuration(addon.additionalDurationMinutes, locale)}
+                                  {addon.name} · +{formatPrice(addon.additionalPrice)} · +{formatDuration(addon.additionalDurationMinutes, locale)}
                                 </span>
                               ))}
                             </div>
@@ -832,7 +861,7 @@ export default function StudioDashboard({
                           </select>
                         </Field>
                         <Field label={t("startingPrice")}>
-                          <input required type="number" min="0" max="10000" step="0.01" value={serviceForm.price} onChange={(event) => setServiceForm((current) => ({ ...current, price: event.target.value }))} className={inputClass} />
+                          <input required type="number" min="0" max="1000000" step="500" value={serviceForm.price} onChange={(event) => setServiceForm((current) => ({ ...current, price: event.target.value }))} className={inputClass} />
                         </Field>
                       </div>
                       <Field label={t("durationMinutes")}>
@@ -855,7 +884,7 @@ export default function StudioDashboard({
                           {addonDrafts.map((addon, index) => (
                             <div key={index} className="grid grid-cols-[1fr_70px_82px] gap-2">
                               <input aria-label={interpolate(t("addOnOptionName"), { number: index + 1 })} maxLength={80} placeholder={t("name")} value={addon.name} onChange={(event) => updateAddon(index, "name", event.target.value)} className="h-10 min-w-0 rounded-xl border border-blush px-2.5 text-xs text-ink outline-none focus:border-accent" />
-                              <input aria-label={interpolate(t("addOnOptionPrice"), { number: index + 1 })} type="number" min="0" max="10000" step="0.01" placeholder="$" value={addon.price} onChange={(event) => updateAddon(index, "price", event.target.value)} className="h-10 min-w-0 rounded-xl border border-blush px-2 text-xs text-ink outline-none focus:border-accent" />
+                              <input aria-label={interpolate(t("addOnOptionPrice"), { number: index + 1 })} type="number" min="0" max="1000000" step="500" placeholder="FCFA" value={addon.price} onChange={(event) => updateAddon(index, "price", event.target.value)} className="h-10 min-w-0 rounded-xl border border-blush px-2 text-xs text-ink outline-none focus:border-accent" />
                               <input aria-label={interpolate(t("addOnOptionMinutes"), { number: index + 1 })} type="number" min="0" max="1440" placeholder={t("durationMinutes")} value={addon.durationMinutes} onChange={(event) => updateAddon(index, "durationMinutes", event.target.value)} className="h-10 min-w-0 rounded-xl border border-blush px-2 text-xs text-ink outline-none focus:border-accent" />
                             </div>
                           ))}
@@ -928,7 +957,7 @@ export default function StudioDashboard({
                             <h3 className="mt-1 font-serif text-2xl text-ink">{booking.clientName}</h3>
                             <p className="mt-1 text-xs text-muted">{booking.clientPhone}</p>
                           </div>
-                          <span className="rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-ink">${booking.totalPrice}</span>
+                          <span className="rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-ink">{formatPrice(booking.totalPrice)}</span>
                         </div>
                         <p className="mt-4 flex items-center gap-2 border-y border-blush/70 py-3 text-xs text-muted">
                           <CalendarDays size={14} className="shrink-0 text-accent" />

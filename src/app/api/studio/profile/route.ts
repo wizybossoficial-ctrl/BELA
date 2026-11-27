@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { requireUser } from "@/lib/auth/requireUser";
+import {
+  isValidGuineaBissauPhone,
+  normalizeGuineaBissauPhone,
+} from "@/lib/bookingUtils";
 import { sql } from "@/lib/db";
 import { files } from "@/lib/storage";
 import { studioFromRow, type StudioRow } from "@/lib/catalog";
@@ -108,6 +112,8 @@ export async function PUT(request: Request) {
     !serviceModes.includes(body.serviceMode as StudioServiceMode) ||
     typeof body.whatsappNumber !== "string" ||
     body.whatsappNumber.trim().length > 32 ||
+    (body.whatsappNumber.trim() !== "" &&
+      !isValidGuineaBissauPhone(body.whatsappNumber)) ||
     typeof body.coverImageUploadId !== "string"
   ) {
     return Response.json({ error: "Check the studio name, neighborhood, service mode, and WhatsApp number." }, { status: 400 });
@@ -157,7 +163,7 @@ export async function PUT(request: Request) {
       `INSERT INTO bela_studios
         (id, owner_user_id, name, tagline, neighborhood, service_mode, cover_image_url,
          whatsapp_number, city, review_count, description, cover_upload_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'New York, NY', 0, $9, $10)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Bissau, Guiné-Bissau', 0, $9, $10)
        ON CONFLICT (owner_user_id) WHERE owner_user_id IS NOT NULL
        DO UPDATE SET
          name = EXCLUDED.name,
@@ -177,7 +183,9 @@ export async function PUT(request: Request) {
         body.neighborhood.trim(),
         body.serviceMode,
         coverImageUrl,
-        body.whatsappNumber.trim(),
+        body.whatsappNumber.trim()
+          ? normalizeGuineaBissauPhone(body.whatsappNumber)
+          : "",
         `${body.name.trim()} — ${body.tagline.trim()}`,
         coverUploadId,
       ],

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { requireUser } from "@/lib/auth/requireUser";
+import { isValidPrice } from "@/lib/beautyValidation";
 import { sql } from "@/lib/db";
 import { addonFromRow, serviceFromRow, type AddonRow, type ServiceRow } from "@/lib/catalog";
 import type { ServiceCategory } from "@/types/beauty";
@@ -27,10 +28,7 @@ function isAddonInput(value: unknown): value is AddonInput {
     typeof value.name === "string" &&
     value.name.trim().length >= 2 &&
     value.name.trim().length <= 80 &&
-    typeof value.price === "number" &&
-    Number.isFinite(value.price) &&
-    value.price >= 0 &&
-    value.price <= 10000 &&
+    isValidPrice(value.price) &&
     typeof value.durationMinutes === "number" &&
     Number.isInteger(value.durationMinutes) &&
     value.durationMinutes >= 0 &&
@@ -106,10 +104,7 @@ export async function POST(request: Request) {
     body.name.trim().length > 100 ||
     typeof body.category !== "string" ||
     !serviceCategories.includes(body.category as ServiceCategory) ||
-    typeof body.price !== "number" ||
-    !Number.isFinite(body.price) ||
-    body.price < 0 ||
-    body.price > 10000 ||
+    !isValidPrice(body.price) ||
     typeof body.durationMinutes !== "number" ||
     !Number.isInteger(body.durationMinutes) ||
     body.durationMinutes < 1 ||

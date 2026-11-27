@@ -1,6 +1,6 @@
 import { ArrowUpRight, Clock3 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
-import { formatDuration } from "@/lib/bookingUtils";
+import { formatDuration, formatPrice } from "@/lib/bookingUtils";
 import type { PortfolioLook, Service, Studio } from "@/types/beauty";
 
 interface LookbookGridProps {
@@ -58,7 +58,7 @@ export default function LookbookGrid({
                     </div>
                   </button>
                   <div className="flex items-center justify-between gap-1 px-0.5 pt-2.5">
-                    <span className="text-xs font-semibold text-accent">{t("from")} ${service.basePrice}</span>
+                    <span className="text-xs font-semibold text-accent">{t("from")} {formatPrice(service.basePrice)}</span>
                     <button
                       type="button"
                       onClick={() => onSelectService(studio, service, look)}

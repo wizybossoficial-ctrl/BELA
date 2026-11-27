@@ -14,10 +14,14 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import {
+  buildWhatsAppBookingUrl,
   calculateEndTime,
   formatBookingDate,
   formatDuration,
-  getWhatsAppUrl,
+  formatPrice,
+  getDateLocale,
+  isValidGuineaBissauPhone,
+  normalizeGuineaBissauPhone,
   toLocalDateValue,
 } from "@/lib/bookingUtils";
 import type {
@@ -137,6 +141,10 @@ export default function BookingDrawer({
       setSaveError(t("chooseOneService"));
       return;
     }
+    if (!isValidGuineaBissauPhone(clientPhone)) {
+      setSaveError(t("invalidGuineaBissauPhone"));
+      return;
+    }
 
     const booking: BookingDraft = {
       studio,
@@ -145,7 +153,7 @@ export default function BookingDrawer({
       date: selectedDate,
       timeSlot: selectedTime,
       clientName: clientName.trim(),
-      clientPhone: clientPhone.trim(),
+      clientPhone: normalizeGuineaBissauPhone(clientPhone),
       notes: notes.trim(),
     };
 
@@ -217,10 +225,10 @@ export default function BookingDrawer({
               </div>
               <div className="mt-4 flex items-center justify-between border-t border-blush pt-4 text-sm">
                 <span className="text-muted">{formatDuration(confirmedBooking.totalDurationMinutes, locale)}</span>
-                <span className="font-semibold text-ink">${confirmedBooking.totalPrice}</span>
+                <span className="font-semibold text-ink">{formatPrice(confirmedBooking.totalPrice)}</span>
               </div>
             </div>
-            <a href={getWhatsAppUrl(confirmedBooking, locale)} target="_blank" rel="noreferrer" className="mt-5 flex h-12 items-center justify-center rounded-full bg-[#286B4B] text-sm font-semibold text-white transition hover:bg-[#20583D]">
+            <a href={buildWhatsAppBookingUrl(confirmedBooking, locale)} target="_blank" rel="noreferrer" className="mt-5 flex h-12 items-center justify-center rounded-full bg-[#286B4B] text-sm font-semibold text-white transition hover:bg-[#20583D]">
               {t("sendWhatsApp")}
             </a>
             <button type="button" onClick={onClose} className="mt-3 h-11 w-full rounded-full text-sm font-medium text-muted transition hover:bg-canvas hover:text-ink">{t("done")}</button>
@@ -271,7 +279,7 @@ export default function BookingDrawer({
                           <label className="flex cursor-pointer items-center justify-between gap-3 p-3.5">
                             <span className="min-w-0">
                               <span className="block truncate text-sm font-medium text-ink">{service.name}</span>
-                              <span className="mt-1 flex items-center gap-1.5 text-xs text-muted"><Clock3 size={12} />{formatDuration(service.baseDurationMinutes, locale)}<span>·</span><span className="font-semibold text-accent">${service.basePrice}</span></span>
+                              <span className="mt-1 flex items-center gap-1.5 text-xs text-muted"><Clock3 size={12} />{formatDuration(service.baseDurationMinutes, locale)}<span>·</span><span className="font-semibold text-accent">{formatPrice(service.basePrice)}</span></span>
                             </span>
                             <input
                               type="checkbox"
@@ -289,7 +297,7 @@ export default function BookingDrawer({
                                   const checked = selectedItem.selectedAddons.some((item) => item.id === addon.id);
                                   return (
                                     <label key={addon.id} className="flex cursor-pointer items-center justify-between gap-3 text-xs">
-                                      <span className="text-ink">{addon.name}<span className="ml-1 text-muted">(+{formatDuration(addon.additionalDurationMinutes, locale)}, +${addon.additionalPrice})</span></span>
+                                      <span className="text-ink">{addon.name}<span className="ml-1 text-muted">(+{formatDuration(addon.additionalDurationMinutes, locale)}, +{formatPrice(addon.additionalPrice)})</span></span>
                                       <input
                                         type="checkbox"
                                         checked={checked}
@@ -321,7 +329,7 @@ export default function BookingDrawer({
                       const active = selectedDate === dateValue;
                       return (
                         <button key={dateValue} type="button" onClick={() => setSelectedDate(dateValue)} aria-pressed={active} className={`flex min-w-[60px] flex-col items-center rounded-2xl border px-3 py-2.5 transition ${active ? "border-accent bg-accent text-white" : "border-blush/80 text-muted hover:border-accent/50"}`}>
-                          <span className={`text-[10px] ${active ? "text-white/75" : "text-muted"}`}>{date.toLocaleDateString(locale === "pt" ? "pt-BR" : locale === "fr" ? "fr-FR" : "en-US", { weekday: "short" })}</span>
+                          <span className={`text-[10px] ${active ? "text-white/75" : "text-muted"}`}>{date.toLocaleDateString(getDateLocale(locale), { weekday: "short" })}</span>
                           <span className="mt-0.5 text-base font-semibold">{date.getDate()}</span>
                         </button>
                       );
@@ -363,7 +371,15 @@ export default function BookingDrawer({
                   </label>
                   <label className="block text-xs font-medium text-muted">
                     {t("whatsappPhone")}
-                    <input required type="tel" autoComplete="tel" value={clientPhone} onChange={(event) => setClientPhone(event.target.value)} placeholder="+1 (555) 000-0000" className="mt-1.5 h-11 w-full rounded-xl border border-blush bg-surface px-3 text-sm text-ink outline-none transition placeholder:text-muted/60 focus:border-accent" />
+                    <div className="mt-1.5 flex h-11 overflow-hidden rounded-xl border border-blush bg-surface focus-within:border-accent">
+                      <span className="flex items-center border-r border-blush px-3 text-sm font-medium text-muted">+245</span>
+                      <input required type="tel" inputMode="tel" autoComplete="tel-national" value={clientPhone} onChange={(event) => setClientPhone(event.target.value)} onBlur={() => {
+                        if (isValidGuineaBissauPhone(clientPhone)) {
+                          setClientPhone(normalizeGuineaBissauPhone(clientPhone));
+                        }
+                      }} placeholder="955000000" className="min-w-0 flex-1 bg-transparent px-3 text-sm text-ink outline-none placeholder:text-muted/60" />
+                    </div>
+                    <span className="mt-1 block text-[10px] font-normal text-muted">{t("phoneCountryCodeHint")}</span>
                   </label>
                   <label className="block text-xs font-medium text-muted sm:col-span-2">
                     {t("stylingNotes")} <span className="font-normal">({t("optional")})</span>
@@ -384,7 +400,7 @@ export default function BookingDrawer({
                 <div className="mb-3 flex items-center justify-between">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted">{t("total")}</p>
-                    <p className="mt-0.5 text-lg font-semibold text-ink">${totalPrice}</p>
+                    <p className="mt-0.5 text-lg font-semibold text-ink">{formatPrice(totalPrice)}</p>
                   </div>
                   <div className="text-right">
                     <p className="flex items-center justify-end gap-1 text-sm font-semibold text-ink"><Clock3 size={14} className="text-accent" />{formatDuration(totalDuration, locale)}</p>

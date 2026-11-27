@@ -11,12 +11,21 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+export function isValidPrice(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 1_000_000
+  );
+}
+
 export function isServiceAddon(value: unknown): value is ServiceAddon {
   if (!isRecord(value)) return false;
   return (
     typeof value.id === "string" &&
     typeof value.name === "string" &&
-    typeof value.additionalPrice === "number" &&
+    isValidPrice(value.additionalPrice) &&
     typeof value.additionalDurationMinutes === "number"
   );
 }
@@ -30,7 +39,7 @@ export function isService(value: unknown): value is Service {
     typeof value.name === "string" &&
     typeof value.category === "string" &&
     categories.includes(value.category) &&
-    typeof value.basePrice === "number" &&
+    isValidPrice(value.basePrice) &&
     typeof value.baseDurationMinutes === "number" &&
     typeof value.prepNote === "string" &&
     typeof value.imageUrl === "string" &&

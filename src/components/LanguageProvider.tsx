@@ -62,7 +62,7 @@ function subscribe(listener: () => void) {
 }
 
 function persistLocale(locale: Locale) {
-  document.documentElement.lang = locale;
+  document.documentElement.lang = locale === "pt" ? "pt-GW" : locale;
   document.title = `BELA — ${translate(locale, "tagline")}`;
   document.cookie = `bela-locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax`;
   try {
