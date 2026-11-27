@@ -80,7 +80,7 @@ export default function AuthForm({ redirectTo }: AuthFormProps) {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-5 py-12">
-      <section className="w-full max-w-md rounded-[2rem] border border-blush/80 bg-surface p-6 shadow-[0_24px_70px_rgba(30,25,22,0.08)] sm:p-9">
+      <section className="w-full max-w-md rounded-[2rem] border border-blush/80 bg-surface p-6 shadow-[0_24px_70px_rgba(0,0,0,0.38)] sm:p-9">
         <Link href="/" className="inline-flex items-center gap-2 text-sm text-muted transition hover:text-ink">
           <ArrowLeft size={15} /> {t("backToBela")}
         </Link>
@@ -95,7 +95,7 @@ export default function AuthForm({ redirectTo }: AuthFormProps) {
         ) : session?.user ? (
           <div className="mt-6">
             <p className="text-sm leading-6 text-muted">{t("signedInAs")} <span className="font-semibold text-ink">{session.user.email}</span>.</p>
-            <Link href="/studio" className="mt-6 flex h-12 items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-white transition hover:bg-accent-hover">
+            <Link href="/studio" className="mt-6 flex h-12 items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-white shadow-[0_0_20px_rgba(255,46,110,0.28)] transition-all duration-300 hover:bg-accent-hover hover:shadow-[0_0_28px_rgba(255,46,110,0.45)]">
               {t("openStylistStudio")} <ArrowRight size={16} />
             </Link>
             <button type="button" onClick={handleSignOut} className="mt-3 h-11 w-full rounded-full border border-blush text-sm font-medium text-ink transition hover:border-accent">
@@ -130,7 +130,7 @@ export default function AuthForm({ redirectTo }: AuthFormProps) {
                     autoComplete="name"
                     value={name}
                     onChange={(event) => setName(event.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-xl border border-blush bg-surface px-3 text-sm text-ink outline-none focus:border-accent"
+                    className="mt-1.5 h-11 w-full rounded-xl border border-blush bg-surface-elevated px-3 text-sm text-ink outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_16px_rgba(255,46,110,0.12)]"
                   />
                 </label>
               )}
@@ -142,7 +142,7 @@ export default function AuthForm({ redirectTo }: AuthFormProps) {
                   autoComplete="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-xl border border-blush bg-surface px-3 text-sm text-ink outline-none focus:border-accent"
+                  className="mt-1.5 h-11 w-full rounded-xl border border-blush bg-surface-elevated px-3 text-sm text-ink outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_16px_rgba(255,46,110,0.12)]"
                 />
               </label>
               <label className="block text-xs font-medium text-muted">
@@ -154,15 +154,15 @@ export default function AuthForm({ redirectTo }: AuthFormProps) {
                   autoComplete={mode === "sign-up" ? "new-password" : "current-password"}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  className="mt-1.5 h-11 w-full rounded-xl border border-blush bg-surface px-3 text-sm text-ink outline-none focus:border-accent"
+                  className="mt-1.5 h-11 w-full rounded-xl border border-blush bg-surface-elevated px-3 text-sm text-ink outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_16px_rgba(255,46,110,0.12)]"
                 />
               </label>
               {message && <p role="status" className="rounded-xl bg-blush/40 px-3 py-2.5 text-xs leading-5 text-muted">{message}</p>}
-              {errorMessage && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-800">{errorMessage}</p>}
+              {errorMessage && <p role="alert" className="rounded-xl border border-rose-400/25 bg-rose-950/60 px-3 py-2.5 text-xs leading-5 text-rose-200">{errorMessage}</p>}
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-white shadow-[0_0_20px_rgba(255,46,110,0.28)] transition-all duration-300 hover:bg-accent-hover hover:shadow-[0_0_28px_rgba(255,46,110,0.45)] disabled:opacity-50"
               >
                 {isSubmitting ? t("pleaseWait") : mode === "sign-in" ? t("signIn") : t("createAccount")}
                 {!isSubmitting && <ArrowRight size={16} />}
@@ -170,7 +170,7 @@ export default function AuthForm({ redirectTo }: AuthFormProps) {
             </form>
           </>
         )}
-        {errorMessage && session?.user && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-800">{errorMessage}</p>}
+        {errorMessage && session?.user && <p role="alert" className="mt-4 rounded-xl border border-rose-400/25 bg-rose-950/60 px-3 py-2.5 text-xs leading-5 text-rose-200">{errorMessage}</p>}
       </section>
     </main>
   );

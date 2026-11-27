@@ -16,6 +16,12 @@ import Navbar from "@/components/Navbar";
 import StudioCard from "@/components/StudioCard";
 import { useLanguage } from "@/components/LanguageProvider";
 import {
+  CircleDollarSign,
+  MapPin,
+  MessageCircle,
+  Zap,
+} from "lucide-react";
+import {
   isConfirmedBooking,
   isPortfolioLook,
   isService,
@@ -326,7 +332,7 @@ export default function DiscoveryPageClient({
         onSelectService={onSelectService}
       />
 
-      <section id="studios" className="border-t border-blush/60 bg-[#F6F1EA] px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:px-12">
+      <section id="studios" className="border-t border-blush/60 bg-canvas px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:px-12">
         <div className="mx-auto max-w-7xl">
           {activeFallbackMessage && (
             <p role="status" className="mb-5 rounded-2xl border border-blush bg-surface px-4 py-3 text-xs text-muted">
@@ -361,6 +367,29 @@ export default function DiscoveryPageClient({
                 <p className="mt-2 text-sm text-muted">{t("artistsEmpty")}</p>
               </div>
             )}
+          </div>
+        </div>
+      </section>
+      <section className="border-t border-blush/70 bg-surface/50 px-5 py-10 sm:px-8 sm:py-12 lg:px-12">
+        <div className="mx-auto max-w-7xl">
+          <h2 className="mb-6 text-center font-serif text-2xl font-medium tracking-tight text-ink sm:text-3xl">
+            {t("whyChooseBela")}
+          </h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { label: t("benefitFastBooking"), icon: Zap },
+              { label: t("benefitBissauStudios"), icon: MapPin },
+              { label: t("benefitFcfa"), icon: CircleDollarSign },
+              { label: t("benefitWhatsapp"), icon: MessageCircle },
+            ].map(({ label, icon: Icon }) => (
+              <div
+                key={label}
+                className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-blush/80 bg-surface px-3 py-4 text-center transition-all duration-300 hover:border-accent/50 hover:bg-surface-elevated"
+              >
+                <Icon size={20} className="text-accent" strokeWidth={1.8} />
+                <span className="text-xs font-medium text-ink sm:text-sm">{label}</span>
+              </div>
+            ))}
           </div>
         </div>
       </section>

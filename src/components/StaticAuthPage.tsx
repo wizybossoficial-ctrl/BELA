@@ -9,7 +9,7 @@ export default function StaticAuthPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-5 py-12">
-      <section className="w-full max-w-md rounded-[2rem] border border-blush/80 bg-surface p-6 shadow-[0_24px_70px_rgba(30,25,22,0.08)] sm:p-9">
+      <section className="w-full max-w-md rounded-[2rem] border border-blush/80 bg-surface p-6 shadow-[0_24px_70px_rgba(0,0,0,0.38)] sm:p-9">
         <Link
           href="/"
           className="inline-flex items-center gap-2 text-sm text-muted transition hover:text-ink"
@@ -30,7 +30,7 @@ export default function StaticAuthPage() {
         </p>
         <Link
           href="/studio"
-          className="mt-7 flex h-12 items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-white transition hover:bg-accent-hover"
+          className="mt-7 flex h-12 items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-white shadow-[0_0_20px_rgba(255,46,110,0.28)] transition-all duration-300 hover:bg-accent-hover hover:shadow-[0_0_28px_rgba(255,46,110,0.45)]"
         >
           {t("openStylistStudio")} <ArrowRight size={16} />
         </Link>

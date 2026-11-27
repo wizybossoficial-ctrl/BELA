@@ -215,7 +215,7 @@ function Field({
 }
 
 const inputClass =
-  "mt-1.5 h-11 w-full rounded-xl border border-blush bg-surface px-3 text-sm text-ink outline-none transition focus:border-accent";
+  "mt-1.5 h-11 w-full rounded-xl border border-blush bg-surface-elevated px-3 text-sm text-ink outline-none transition-all duration-300 focus:border-accent focus:shadow-[0_0_16px_rgba(255,46,110,0.12)]";
 
 export default function StudioDashboard({
   userName,
@@ -710,7 +710,7 @@ export default function StudioDashboard({
         </nav>
 
         {errorMessage && (
-          <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-xs leading-5 text-red-800">
+          <p role="alert" className="mt-5 rounded-xl border border-rose-400/25 bg-rose-950/60 px-4 py-3 text-xs leading-5 text-rose-200">
             {errorMessage}
           </p>
         )}
@@ -765,7 +765,7 @@ export default function StudioDashboard({
                         {uploads.map((upload) => <option key={upload.id} value={upload.id}>{upload.name}</option>)}
                       </select>
                     </Field>
-                    <button type="submit" disabled={isSaving} className="mt-1 h-11 rounded-full bg-accent px-5 text-sm font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50 sm:col-span-2">
+                    <button type="submit" disabled={isSaving} className="mt-1 h-11 rounded-full bg-accent px-5 text-sm font-semibold text-white shadow-[0_0_20px_rgba(255,46,110,0.28)] transition-all duration-300 hover:bg-accent-hover hover:shadow-[0_0_28px_rgba(255,46,110,0.45)] disabled:opacity-50 sm:col-span-2">
                       {isSaving ? t("savingProfile") : profile ? t("saveStudioProfile") : t("createStudioProfile")}
                     </button>
                   </form>
@@ -785,7 +785,7 @@ export default function StudioDashboard({
                         setSuccessMessage("");
                       }} />
                     </label>
-                    <button type="submit" disabled={!selectedFile || isUploading} className="mx-auto mt-3 flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-xs font-semibold text-white transition hover:bg-accent disabled:opacity-45">
+                    <button type="submit" disabled={!selectedFile || isUploading} className="mx-auto mt-3 flex h-10 items-center gap-2 rounded-full bg-accent px-5 text-xs font-semibold text-white transition-all duration-300 hover:bg-accent-hover hover:shadow-[0_0_20px_rgba(255,46,110,0.35)] disabled:opacity-45">
                       <Upload size={14} /> {isUploading ? t("uploading") : t("uploadPrivately")}
                     </button>
                   </form>
@@ -883,14 +883,14 @@ export default function StudioDashboard({
                         <div className="space-y-3">
                           {addonDrafts.map((addon, index) => (
                             <div key={index} className="grid grid-cols-[1fr_70px_82px] gap-2">
-                              <input aria-label={interpolate(t("addOnOptionName"), { number: index + 1 })} maxLength={80} placeholder={t("name")} value={addon.name} onChange={(event) => updateAddon(index, "name", event.target.value)} className="h-10 min-w-0 rounded-xl border border-blush px-2.5 text-xs text-ink outline-none focus:border-accent" />
-                              <input aria-label={interpolate(t("addOnOptionPrice"), { number: index + 1 })} type="number" min="0" max="1000000" step="500" placeholder="FCFA" value={addon.price} onChange={(event) => updateAddon(index, "price", event.target.value)} className="h-10 min-w-0 rounded-xl border border-blush px-2 text-xs text-ink outline-none focus:border-accent" />
-                              <input aria-label={interpolate(t("addOnOptionMinutes"), { number: index + 1 })} type="number" min="0" max="1440" placeholder={t("durationMinutes")} value={addon.durationMinutes} onChange={(event) => updateAddon(index, "durationMinutes", event.target.value)} className="h-10 min-w-0 rounded-xl border border-blush px-2 text-xs text-ink outline-none focus:border-accent" />
+                              <input aria-label={interpolate(t("addOnOptionName"), { number: index + 1 })} maxLength={80} placeholder={t("name")} value={addon.name} onChange={(event) => updateAddon(index, "name", event.target.value)} className="h-10 min-w-0 rounded-xl border border-blush bg-surface-elevated px-2.5 text-xs text-ink outline-none transition-all duration-300 focus:border-accent" />
+                              <input aria-label={interpolate(t("addOnOptionPrice"), { number: index + 1 })} type="number" min="0" max="1000000" step="500" placeholder="FCFA" value={addon.price} onChange={(event) => updateAddon(index, "price", event.target.value)} className="h-10 min-w-0 rounded-xl border border-blush bg-surface-elevated px-2 text-xs text-ink outline-none transition-all duration-300 focus:border-accent" />
+                              <input aria-label={interpolate(t("addOnOptionMinutes"), { number: index + 1 })} type="number" min="0" max="1440" placeholder={t("durationMinutes")} value={addon.durationMinutes} onChange={(event) => updateAddon(index, "durationMinutes", event.target.value)} className="h-10 min-w-0 rounded-xl border border-blush bg-surface-elevated px-2 text-xs text-ink outline-none transition-all duration-300 focus:border-accent" />
                             </div>
                           ))}
                         </div>
                       </div>
-                      <button type="submit" disabled={isSaving} className="h-11 w-full rounded-full bg-accent text-sm font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50">
+                      <button type="submit" disabled={isSaving} className="h-11 w-full rounded-full bg-accent text-sm font-semibold text-white shadow-[0_0_20px_rgba(255,46,110,0.28)] transition-all duration-300 hover:bg-accent-hover hover:shadow-[0_0_28px_rgba(255,46,110,0.45)] disabled:opacity-50">
                         {isSaving ? t("savingService") : t("saveService")}
                       </button>
                     </form>
@@ -928,7 +928,7 @@ export default function StudioDashboard({
                     {lookUploadId && uploads.find((upload) => upload.id === lookUploadId) && (
                       <div role="img" aria-label={t("selectedLookPreview")} className="aspect-[16/8] rounded-2xl bg-canvas bg-cover bg-center" style={{ backgroundImage: `url(${JSON.stringify(uploads.find((upload) => upload.id === lookUploadId)?.url)})` }} />
                     )}
-                    <button type="submit" disabled={isSaving} className="h-12 w-full rounded-full bg-accent text-sm font-semibold text-white transition hover:bg-accent-hover disabled:opacity-50">
+                    <button type="submit" disabled={isSaving} className="h-12 w-full rounded-full bg-accent text-sm font-semibold text-white shadow-[0_0_20px_rgba(255,46,110,0.28)] transition-all duration-300 hover:bg-accent-hover hover:shadow-[0_0_28px_rgba(255,46,110,0.45)] disabled:opacity-50">
                       {isSaving ? t("publishing") : t("publishToBela")}
                     </button>
                   </form>

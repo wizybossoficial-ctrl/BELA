@@ -1,6 +1,7 @@
 import { ArrowUpRight, Clock3 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { formatDuration, formatPrice } from "@/lib/bookingUtils";
+import { translateCategory } from "@/lib/i18n";
 import type { PortfolioLook, Service, Studio } from "@/types/beauty";
 
 interface LookbookGridProps {
@@ -35,21 +36,27 @@ export default function LookbookGrid({
               const studio = studiosById.get(look.studioId);
               if (!service || !studio) return null;
               return (
-                <article key={look.id} className="group min-w-0">
+                <article
+                  key={look.id}
+                  className="group min-w-0 overflow-hidden rounded-2xl border border-blush bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-accent/60 hover:shadow-[0_16px_38px_-16px_rgba(255,46,110,0.28)]"
+                >
                   <button
                     type="button"
                     onClick={() => onSelectService(studio, service, look)}
-                    className="relative block aspect-[4/5] w-full overflow-hidden rounded-2xl bg-blush text-left"
+                    className="relative block aspect-[4/5] w-full overflow-hidden bg-surface-elevated text-left"
                     aria-label={`${t("bookThisLook")}: ${look.name}`}
                   >
                     <span
                       role="img"
                       aria-label={look.name}
-                      className="absolute inset-0 bg-cover bg-center transition duration-500 group-hover:scale-105"
+                      className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
                       style={{ backgroundImage: `url(${JSON.stringify(look.imageUrl)})` }}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-ink/75 via-transparent to-transparent opacity-90" />
-                    <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-full bg-surface/90 px-2 py-1 text-[10px] font-medium text-ink backdrop-blur">
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#09070A]/90 via-[#09070A]/10 to-transparent opacity-95" />
+                    <span className="absolute left-2.5 top-2.5 rounded-full border border-white/15 bg-[#100B12]/75 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-white backdrop-blur">
+                      {translateCategory(locale, service.category)}
+                    </span>
+                    <span className="absolute right-2.5 top-2.5 flex items-center gap-1 rounded-full border border-white/10 bg-[#100B12]/75 px-2 py-1 text-[10px] font-medium text-white backdrop-blur">
                       <Clock3 size={11} /> {formatDuration(service.baseDurationMinutes, locale)}
                     </span>
                     <div className="absolute inset-x-0 bottom-0 p-3 text-white sm:p-4">
@@ -57,14 +64,14 @@ export default function LookbookGrid({
                       <p className="mt-1 truncate text-[10px] text-white/75 sm:text-xs">{studio.name}</p>
                     </div>
                   </button>
-                  <div className="flex items-center justify-between gap-1 px-0.5 pt-2.5">
+                  <div className="flex flex-col items-start justify-between gap-2.5 p-3 sm:flex-row sm:items-center sm:px-3.5">
                     <span className="text-xs font-semibold text-accent">{t("from")} {formatPrice(service.basePrice)}</span>
                     <button
                       type="button"
                       onClick={() => onSelectService(studio, service, look)}
-                      className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-ink hover:text-accent sm:text-xs"
+                      className="inline-flex min-h-8 items-center justify-center gap-1 rounded-full border border-accent/40 bg-accent/15 px-3 text-[9px] font-bold tracking-[0.06em] text-accent transition-all duration-300 hover:border-accent hover:bg-accent hover:text-white sm:text-[10px]"
                     >
-                      {t("bookLook")} <ArrowUpRight size={13} />
+                      {t("bookLookAction")} <ArrowUpRight size={12} />
                     </button>
                   </div>
                 </article>

@@ -14,17 +14,21 @@ export default function StudioCard({ studio, services, onSelectStudio }: StudioC
   const { locale, t } = useLanguage();
 
   return (
-    <article className="overflow-hidden rounded-[22px] border border-blush/75 bg-surface shadow-[0_6px_24px_rgba(54,37,29,0.035)] transition hover:shadow-[0_12px_34px_rgba(54,37,29,0.08)]">
+    <article className="group overflow-hidden rounded-[22px] border border-blush/75 bg-surface shadow-[0_10px_34px_rgba(0,0,0,0.22)] transition-all duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-[0_12px_32px_-12px_rgba(255,46,110,0.3)]">
       <div className="grid sm:grid-cols-[230px_1fr] lg:grid-cols-[255px_1fr]">
         <div
           role="img"
           aria-label={`${studio.name} studio`}
-          className="min-h-[205px] overflow-hidden bg-blush bg-cover bg-center transition duration-500 hover:scale-[1.03] sm:min-h-[248px]"
+          className="min-h-[205px] overflow-hidden bg-surface-elevated bg-cover bg-center transition-transform duration-500 group-hover:scale-[1.03] sm:min-h-[248px]"
           style={{ backgroundImage: `url(${JSON.stringify(studio.coverImageUrl)})` }}
         >
           <div className="relative min-h-[205px] sm:min-h-[248px]">
-            <span className="absolute left-3 top-3 rounded-full border border-white/60 bg-surface/90 px-3 py-1.5 text-[10px] font-medium text-ink backdrop-blur">
+            <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-[#100B12]/80 px-3 py-1.5 text-[10px] font-medium text-white backdrop-blur">
               {translateServiceMode(locale, studio.badge)}
+            </span>
+            <span className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full border border-white/15 bg-[#100B12]/80 px-3 py-1.5 text-[10px] font-medium text-white backdrop-blur">
+              <MapPin size={11} className="text-accent" />
+              {studio.neighborhood}
             </span>
           </div>
         </div>
@@ -34,7 +38,7 @@ export default function StudioCard({ studio, services, onSelectStudio }: StudioC
               <h3 className="font-serif text-[25px] leading-tight tracking-[-0.025em] text-ink sm:text-[28px]">{studio.name}</h3>
               <p className="mt-1 text-xs text-muted sm:text-sm">{studio.specialty}</p>
             </div>
-            <div className="flex shrink-0 items-center gap-1 rounded-full bg-canvas px-2.5 py-1.5 text-xs font-semibold text-ink">
+            <div className="flex shrink-0 items-center gap-1 rounded-full border border-blush bg-canvas px-2.5 py-1.5 text-xs font-semibold text-ink">
               <Star size={13} className="fill-accent text-accent" /> {studio.rating.toFixed(1)}
               <span className="hidden text-muted sm:inline">({studio.reviewCount})</span>
             </div>
@@ -47,7 +51,7 @@ export default function StudioCard({ studio, services, onSelectStudio }: StudioC
           <div className="flex flex-1 flex-col justify-between gap-4">
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {services.slice(0, 3).map((service) => (
-                <div key={service.id} className="min-w-0 rounded-xl bg-canvas/75 px-3 py-2.5">
+                <div key={service.id} className="min-w-0 rounded-xl border border-blush/80 bg-canvas/60 px-3 py-2.5">
                   <p className="truncate text-xs font-medium text-ink">{service.name}</p>
                   <p className="mt-1 flex items-center gap-1.5 text-[10px] text-muted">
                     <Clock3 size={11} /> {formatDuration(service.baseDurationMinutes, locale)}
@@ -57,12 +61,12 @@ export default function StudioCard({ studio, services, onSelectStudio }: StudioC
                 </div>
               ))}
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-col gap-3">
               <p className="hidden text-xs leading-5 text-muted md:block">{studio.description}</p>
               <button
                 type="button"
                 onClick={() => onSelectStudio(studio)}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-ink px-5 text-xs font-semibold text-white transition hover:bg-accent"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-accent px-5 text-xs font-semibold text-white shadow-[0_0_20px_rgba(255,46,110,0.3)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-accent-hover hover:shadow-[0_0_28px_rgba(255,46,110,0.46)]"
               >
                 {t("selectServices")} <ArrowRight size={14} />
               </button>

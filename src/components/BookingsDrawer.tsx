@@ -22,7 +22,7 @@ export default function BookingsDrawer({ bookings, onClose }: BookingsDrawerProp
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        className="absolute inset-0 cursor-default bg-ink/45 backdrop-blur-[2px]"
+        className="absolute inset-0 cursor-default bg-black/70 backdrop-blur-[3px]"
         aria-label={`${t("close")} ${t("myBookings")}`}
         onClick={onClose}
       />

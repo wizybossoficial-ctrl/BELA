@@ -179,7 +179,7 @@ export default function BookingDrawer({
     <div className="fixed inset-0 z-50">
       <button
         type="button"
-        className="absolute inset-0 cursor-default bg-ink/45 backdrop-blur-[2px]"
+        className="absolute inset-0 cursor-default bg-black/70 backdrop-blur-[3px]"
         aria-label={t("closeBooking")}
         onClick={onClose}
       />
@@ -387,7 +387,7 @@ export default function BookingDrawer({
                   </label>
                 </section>
                 {saveError && (
-                  <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-xs text-red-800">
+                  <p role="alert" className="mt-4 rounded-xl border border-rose-400/25 bg-rose-950/60 px-3 py-2.5 text-xs text-rose-200">
                     {saveError}
                     {signInRequired && (
                       <> <Link href="/auth?redirectTo=/" target="_blank" rel="noreferrer" className="font-semibold underline">{t("signInThenReturn")}</Link></>
@@ -407,7 +407,7 @@ export default function BookingDrawer({
                     <p className="mt-0.5 text-[10px] text-muted">{items.length ? `${selectedTime} – ${endTime}` : t("chooseServicesForTiming")}</p>
                   </div>
                 </div>
-                <button type="submit" disabled={!items.length || isSubmitting} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45">
+                <button type="submit" disabled={!items.length || isSubmitting} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-white shadow-[0_0_20px_rgba(255,46,110,0.28)] transition-all duration-300 hover:bg-accent-hover hover:shadow-[0_0_28px_rgba(255,46,110,0.45)] disabled:cursor-not-allowed disabled:opacity-45">
                   {isSubmitting ? t("savingBooking") : t("confirmBooking")} {!isSubmitting && <ArrowRight size={16} />}
                 </button>
               </div>

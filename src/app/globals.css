@@ -1,22 +1,61 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf7f2;
-  --foreground: #1e1916;
+  color-scheme: dark;
+  --background: #09070a;
+  --foreground: #f8f5f7;
 }
 
 @theme inline {
-  --color-canvas: #faf7f2;
-  --color-surface: #ffffff;
-  --color-ink: #1e1916;
-  --color-muted: #6e6259;
-  --color-accent: #b85d43;
-  --color-accent-hover: #9e4b34;
-  --color-blush: #e8d8ce;
+  --color-canvas: #09070a;
+  --color-surface: #131016;
+  --color-surface-elevated: #1b1620;
+  --color-ink: #f8f5f7;
+  --color-muted: #a396a0;
+  --color-accent: #ff2e6e;
+  --color-accent-hover: #e01e5a;
+  --color-blush: #2e222b;
 }
 
 html {
+  color-scheme: dark;
   scroll-behavior: smooth;
+  scrollbar-color: #563144 #09070a;
+  scrollbar-width: thin;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #563144 #09070a;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: #09070a;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid #09070a;
+  border-radius: 999px;
+  background: #563144;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #ff2e6e;
+}
+
+::selection {
+  background: rgb(255 46 110 / 35%);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid #ff2e6e;
+  outline-offset: 3px;
 }
 
 @keyframes booking-sheet-in {
@@ -41,8 +80,42 @@ html {
   }
 }
 
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.78;
+    box-shadow: 0 0 14px -5px rgb(255 46 110 / 45%);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 24px -4px rgb(255 46 110 / 75%);
+  }
+}
+
+.shadow-neon-glow {
+  box-shadow: 0 0 40px -10px rgb(255 46 110 / 45%);
+}
+
+.animate-glow-pulse {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 body {
-  background: var(--background);
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 75% 34rem at 50% -12%, rgb(91 19 52 / 18%), transparent 72%),
+    var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), sans-serif;
 }

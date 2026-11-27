@@ -17,7 +17,7 @@ export default function MobileNav({ bookingCount, onOpenBookings }: MobileNavPro
   ];
 
   return (
-    <nav aria-label={t("mobileNavigation")} className="fixed inset-x-0 bottom-0 z-30 border-t border-blush/70 bg-surface/95 px-3 pb-[env(safe-area-inset-bottom)] pt-2 backdrop-blur-lg md:hidden">
+    <nav aria-label={t("mobileNavigation")} className="fixed inset-x-0 bottom-0 z-30 border-t border-blush/70 bg-canvas/90 px-3 pb-[env(safe-area-inset-bottom)] pt-2 shadow-[0_-12px_36px_rgba(0,0,0,0.28)] backdrop-blur-xl md:hidden">
       <div className="mx-auto flex max-w-lg items-center justify-around">
         {items.map(({ label, icon: Icon, href, active }) => {
           const content = (
@@ -33,7 +33,7 @@ export default function MobileNav({ bookingCount, onOpenBookings }: MobileNavPro
               {label}
             </>
           );
-          const className = `flex min-w-16 flex-col items-center gap-1 py-1 text-[10px] font-medium ${active ? "text-accent" : "text-muted"}`;
+          const className = `flex min-w-16 flex-col items-center gap-1 py-1 text-[10px] font-medium transition-colors duration-300 ${active ? "text-accent drop-shadow-[0_0_8px_rgba(255,46,110,0.35)]" : "text-muted hover:text-ink"}`;
           return href?.startsWith("/") ? (
             <Link key={label} href={href} className={className}>{content}</Link>
           ) : href ? (
