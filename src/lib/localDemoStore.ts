@@ -11,6 +11,13 @@ import type {
 export const LOCAL_BOOKINGS_KEY = "bela-confirmed-bookings";
 export const LOCAL_CATALOG_KEY = "bela-static-demo-catalog";
 
+const retiredPresentationStudioIds = new Set([
+  "crown-and-coil",
+  "maison-mauve",
+  "soft-focus-beauty",
+  "golden-hour-glam",
+]);
+
 export interface LocalDemoUpload {
   id: string;
   name: string;
@@ -34,7 +41,7 @@ export interface LocalDemoCatalogSnapshot {
 
 const catalogChangeEvent = "bela:static-demo-catalog-change";
 let cachedRawCatalog: string | null | undefined;
-let cachedStarterCatalog: LocalDemoCatalog | null = null;
+let cachedInitialCatalog: LocalDemoCatalog | null = null;
 let cachedInvalidMessage = "";
 let cachedCatalogSnapshot: LocalDemoCatalogSnapshot | null = null;
 
@@ -111,6 +118,21 @@ function isCatalog(value: unknown): value is LocalDemoCatalog {
   );
 }
 
+function removeRetiredPresentationData(catalog: LocalDemoCatalog): LocalDemoCatalog {
+  return {
+    ...catalog,
+    studios: catalog.studios.filter(
+      (studio) => !retiredPresentationStudioIds.has(studio.id),
+    ),
+    services: catalog.services.filter(
+      (service) => !retiredPresentationStudioIds.has(service.studioId),
+    ),
+    portfolioLooks: catalog.portfolioLooks.filter(
+      (look) => !retiredPresentationStudioIds.has(look.studioId),
+    ),
+  };
+}
+
 function isUpload(value: unknown): value is LocalDemoUpload {
   return (
     isRecord(value) &&
@@ -141,7 +163,7 @@ export function readLocalDemoCatalog(
   if (!isCatalog(value) || !value.uploads.every(isUpload)) {
     throw new Error(invalidMessage);
   }
-  return value;
+  return removeRetiredPresentationData(value);
 }
 
 export function saveLocalDemoCatalog(catalog: LocalDemoCatalog) {
@@ -159,7 +181,7 @@ export function subscribeToLocalDemoCatalog(onChange: () => void) {
 }
 
 export function getLocalDemoCatalogSnapshot(
-  starterCatalog: LocalDemoCatalog,
+  initialCatalog: LocalDemoCatalog,
   invalidMessage: string,
 ): LocalDemoCatalogSnapshot {
   let raw: string | null;
@@ -168,39 +190,39 @@ export function getLocalDemoCatalogSnapshot(
   } catch (error) {
     if (
       cachedRawCatalog === undefined &&
-      starterCatalog === cachedStarterCatalog &&
+      initialCatalog === cachedInitialCatalog &&
       invalidMessage === cachedInvalidMessage &&
       cachedCatalogSnapshot
     ) {
       return cachedCatalogSnapshot;
     }
     cachedCatalogSnapshot = {
-      catalog: starterCatalog,
+      catalog: initialCatalog,
       error: error instanceof Error ? error.message : invalidMessage,
     };
     cachedRawCatalog = undefined;
-    cachedStarterCatalog = starterCatalog;
+    cachedInitialCatalog = initialCatalog;
     cachedInvalidMessage = invalidMessage;
     return cachedCatalogSnapshot;
   }
   if (!raw) {
     if (
       raw === cachedRawCatalog &&
-      starterCatalog === cachedStarterCatalog &&
+      initialCatalog === cachedInitialCatalog &&
       invalidMessage === cachedInvalidMessage &&
       cachedCatalogSnapshot
     ) {
       return cachedCatalogSnapshot;
     }
-    cachedCatalogSnapshot = { catalog: starterCatalog, error: "" };
+    cachedCatalogSnapshot = { catalog: initialCatalog, error: "" };
     cachedRawCatalog = raw;
-    cachedStarterCatalog = starterCatalog;
+    cachedInitialCatalog = initialCatalog;
     cachedInvalidMessage = invalidMessage;
     return cachedCatalogSnapshot;
   }
   if (
     raw === cachedRawCatalog &&
-    starterCatalog === cachedStarterCatalog &&
+    initialCatalog === cachedInitialCatalog &&
     invalidMessage === cachedInvalidMessage &&
     cachedCatalogSnapshot
   ) {
@@ -215,28 +237,29 @@ export function getLocalDemoCatalogSnapshot(
   }
 
   if (!isCatalog(value) || !value.uploads.every(isUpload)) {
-    cachedCatalogSnapshot = { catalog: starterCatalog, error: invalidMessage };
+    cachedCatalogSnapshot = { catalog: initialCatalog, error: invalidMessage };
   } else {
+    const localCatalog = removeRetiredPresentationData(value);
     const mergeById = <T extends { id: string }>(starter: T[], local: T[]) => {
       const localIds = new Set(local.map((item) => item.id));
       return [...starter.filter((item) => !localIds.has(item.id)), ...local];
     };
     cachedCatalogSnapshot = {
       catalog: {
-        ...starterCatalog,
-        studios: mergeById(starterCatalog.studios, value.studios),
-        services: mergeById(starterCatalog.services, value.services),
+        ...initialCatalog,
+        studios: mergeById(initialCatalog.studios, localCatalog.studios),
+        services: mergeById(initialCatalog.services, localCatalog.services),
         portfolioLooks: mergeById(
-          starterCatalog.portfolioLooks,
-          value.portfolioLooks,
+          initialCatalog.portfolioLooks,
+          localCatalog.portfolioLooks,
         ),
-        uploads: value.uploads,
+        uploads: localCatalog.uploads,
       },
       error: "",
     };
   }
   cachedRawCatalog = raw;
-  cachedStarterCatalog = starterCatalog;
+  cachedInitialCatalog = initialCatalog;
   cachedInvalidMessage = invalidMessage;
   return cachedCatalogSnapshot;
 }
@@ -256,7 +279,9 @@ export function readLocalBookings(
   if (!Array.isArray(value) || !value.every(isConfirmedBooking)) {
     throw new Error(invalidMessage);
   }
-  return value;
+  return value.filter(
+    (booking) => !retiredPresentationStudioIds.has(booking.studio.id),
+  );
 }
 
 export function saveLocalBooking(

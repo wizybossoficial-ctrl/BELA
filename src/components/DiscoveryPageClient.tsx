@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useEffect,
   useMemo,
@@ -93,7 +94,8 @@ export default function DiscoveryPageClient({
 }: CatalogData) {
   const { t } = useLanguage();
   const isStaticExport = process.env.NEXT_PUBLIC_STATIC_EXPORT === "true";
-  const starterCatalog = useMemo<LocalDemoCatalog>(
+  const [isCatalogLoading, setIsCatalogLoading] = useState(!isStaticExport);
+  const initialCatalog = useMemo<LocalDemoCatalog>(
     () => ({
       studios: initialStudios,
       services: initialServices,
@@ -103,19 +105,19 @@ export default function DiscoveryPageClient({
     [initialLooks, initialServices, initialStudios],
   );
   const serverCatalogSnapshot = useMemo(
-    () => ({ catalog: starterCatalog, error: "" }),
-    [starterCatalog],
+    () => ({ catalog: initialCatalog, error: "" }),
+    [initialCatalog],
   );
   const catalogSnapshot = useSyncExternalStore(
     subscribeToLocalDemoCatalog,
-    () => getLocalDemoCatalogSnapshot(starterCatalog, t("localCatalogInvalid")),
+    () => getLocalDemoCatalogSnapshot(initialCatalog, t("localCatalogInvalid")),
     () => serverCatalogSnapshot,
   );
   const [remoteCatalog, setRemoteCatalog] = useState<CatalogData | null>(null);
   const [catalogLoadError, setCatalogLoadError] = useState("");
   const catalog = isStaticExport
     ? catalogSnapshot.catalog
-    : remoteCatalog ?? starterCatalog;
+    : remoteCatalog ?? initialCatalog;
   const portfolioLooks = catalog.portfolioLooks;
   const services = catalog.services;
   const studios = catalog.studios;
@@ -150,10 +152,14 @@ export default function DiscoveryPageClient({
         if (active) {
           setRemoteCatalog(body);
           setCatalogLoadError("");
+          setIsCatalogLoading(false);
         }
       } catch (error) {
         console.error("Unable to refresh the BELA catalog.", error);
-        if (active) setCatalogLoadError(t("catalogFallback"));
+        if (active) {
+          setCatalogLoadError(t("catalogFallback"));
+          setIsCatalogLoading(false);
+        }
       }
     }
 
@@ -328,6 +334,7 @@ export default function DiscoveryPageClient({
 
       <LookbookGrid
         looks={filteredLooks}
+        hasStudios={studios.length > 0}
         servicesById={servicesById}
         studiosById={studiosById}
         onSelectService={onSelectService}
@@ -335,16 +342,6 @@ export default function DiscoveryPageClient({
 
       <section id="studios" className="border-t border-blush/60 bg-canvas px-5 pb-16 pt-12 sm:px-8 sm:pb-20 sm:pt-16 lg:px-12">
         <div className="mx-auto max-w-7xl">
-          {activeFallbackMessage && (
-            <p role="status" className="mb-5 rounded-2xl border border-blush bg-surface px-4 py-3 text-xs text-muted">
-              {t("catalogFallback")}
-            </p>
-          )}
-          {catalogError && (
-            <p role="alert" className="mb-5 rounded-2xl border border-blush bg-surface px-4 py-3 text-xs text-muted">
-              {catalogError}
-            </p>
-          )}
           <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
             <div>
               <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">{t("artistsEyebrow")}</p>
@@ -353,7 +350,29 @@ export default function DiscoveryPageClient({
             <span className="hidden pb-1 text-sm text-muted sm:block">{t("artistsTagline")}</span>
           </div>
           <div className="space-y-4">
-            {filteredStudios.length ? (
+            {isCatalogLoading ? (
+              <p role="status" className="rounded-2xl border border-blush bg-surface px-5 py-9 text-center text-sm text-muted">
+                {t("loadingListings")}
+              </p>
+            ) : catalogError || activeFallbackMessage ? (
+              <p
+                role={catalogError ? "alert" : "status"}
+                className="rounded-2xl border border-blush bg-surface px-5 py-9 text-center text-sm text-muted"
+              >
+                {catalogError || t("catalogFallback")}
+              </p>
+            ) : studios.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-blush bg-surface/60 px-5 py-12 text-center">
+                <p className="font-serif text-2xl text-ink">{t("emptyStudiosTitle")}</p>
+                <p className="mx-auto mt-2 max-w-xl text-sm text-muted">{t("emptyStudiosMessage")}</p>
+                <Link
+                  href="/studio"
+                  className="mt-5 inline-flex h-11 items-center justify-center rounded-full bg-accent px-5 text-xs font-semibold text-white transition hover:bg-accent-hover"
+                >
+                  {t("listStudio")}
+                </Link>
+              </div>
+            ) : filteredStudios.length ? (
               filteredStudios.map((studio) => (
                 <StudioCard
                   key={studio.id}

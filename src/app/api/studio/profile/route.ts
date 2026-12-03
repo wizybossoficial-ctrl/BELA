@@ -10,7 +10,6 @@ import { studioFromRow, type StudioRow } from "@/lib/catalog";
 import type { StudioServiceMode } from "@/types/beauty";
 
 const serviceModes: StudioServiceMode[] = ["In-Salon", "At-Home Available", "Both"];
-const defaultCover = "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=900&q=85";
 
 interface ProfileRow extends StudioRow {
   cover_upload_id: string | null;
@@ -139,7 +138,7 @@ export async function PUT(request: Request) {
         typeof current?.cover_upload_id === "string" ? current.cover_upload_id : null;
     }
 
-    let coverImageUrl = defaultCover;
+    let coverImageUrl = "";
     if (coverUploadId) {
       const [upload] = await sql`
         SELECT object_key FROM bela_studio_uploads

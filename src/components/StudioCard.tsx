@@ -17,10 +17,14 @@ export default function StudioCard({ studio, services, onSelectStudio }: StudioC
     <article className="group overflow-hidden rounded-[22px] border border-blush/75 bg-surface shadow-[0_10px_34px_rgba(0,0,0,0.22)] transition-all duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-[0_12px_32px_-12px_rgba(255,46,110,0.3)]">
       <div className="grid sm:grid-cols-[230px_1fr] lg:grid-cols-[255px_1fr]">
         <div
-          role="img"
-          aria-label={`${studio.name} studio`}
+          role={studio.coverImageUrl ? "img" : undefined}
+          aria-label={studio.coverImageUrl ? `${studio.name} studio cover` : undefined}
           className="min-h-[205px] overflow-hidden bg-surface-elevated bg-cover bg-center transition-transform duration-500 group-hover:scale-[1.03] sm:min-h-[248px]"
-          style={{ backgroundImage: `url(${JSON.stringify(studio.coverImageUrl)})` }}
+          style={
+            studio.coverImageUrl
+              ? { backgroundImage: `url(${JSON.stringify(studio.coverImageUrl)})` }
+              : undefined
+          }
         >
           <div className="relative min-h-[205px] sm:min-h-[248px]">
             <span className="absolute left-3 top-3 rounded-full border border-white/15 bg-[#100B12]/80 px-3 py-1.5 text-[10px] font-medium text-white backdrop-blur">
@@ -38,10 +42,13 @@ export default function StudioCard({ studio, services, onSelectStudio }: StudioC
               <h3 className="font-serif text-[25px] leading-tight tracking-[-0.025em] text-ink sm:text-[28px]">{studio.name}</h3>
               <p className="mt-1 text-xs text-muted sm:text-sm">{studio.specialty}</p>
             </div>
-            <div className="flex shrink-0 items-center gap-1 rounded-full border border-blush bg-canvas px-2.5 py-1.5 text-xs font-semibold text-ink">
-              <Star size={13} className="fill-accent text-accent" /> {studio.rating.toFixed(1)}
-              <span className="hidden text-muted sm:inline">({studio.reviewCount})</span>
-            </div>
+            {studio.reviewCount > 0 && (
+              <div className="flex shrink-0 items-center gap-1 rounded-full border border-blush bg-canvas px-2.5 py-1.5 text-xs font-semibold text-ink">
+                <Star size={13} className="fill-accent text-accent" />{" "}
+                {studio.rating.toFixed(1)}
+                <span className="hidden text-muted sm:inline">({studio.reviewCount})</span>
+              </div>
+            )}
           </div>
           <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
             <MapPin size={14} className="shrink-0 text-accent" />

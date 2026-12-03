@@ -6,6 +6,7 @@ import type { PortfolioLook, Service, Studio } from "@/types/beauty";
 
 interface LookbookGridProps {
   looks: PortfolioLook[];
+  hasStudios: boolean;
   servicesById: Map<string, Service>;
   studiosById: Map<string, Studio>;
   onSelectService: (studio: Studio, service: Service, look: PortfolioLook) => void;
@@ -13,6 +14,7 @@ interface LookbookGridProps {
 
 export default function LookbookGrid({
   looks,
+  hasStudios,
   servicesById,
   studiosById,
   onSelectService,
@@ -79,7 +81,9 @@ export default function LookbookGrid({
             })}
           </div>
         ) : (
-          <p className="rounded-2xl border border-dashed border-blush px-5 py-9 text-center text-sm text-muted">{t("lookbookEmpty")}</p>
+          <p className="rounded-2xl border border-dashed border-blush px-5 py-9 text-center text-sm text-muted">
+            {t(hasStudios ? "lookbookEmpty" : "lookbookAwaiting")}
+          </p>
         )}
       </div>
     </section>

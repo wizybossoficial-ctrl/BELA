@@ -30,7 +30,7 @@ import {
 } from "@/lib/localDemoStore";
 import { useLanguage } from "@/components/LanguageProvider";
 import { interpolate, translateCategory, translateServiceMode } from "@/lib/i18n";
-import { categories, studios as fallbackStudios } from "@/data/mockBeautyData";
+import { categories } from "@/data/categories";
 import type {
   ConfirmedBooking,
   PortfolioLook,
@@ -240,7 +240,6 @@ export default function StudioDashboard({
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const displayUserName = staticMode ? t("demoStylistName") : userName;
 
   useEffect(() => {
     let active = true;
@@ -443,15 +442,15 @@ export default function StudioDashboard({
           name: profileForm.name.trim(),
           specialty: profileForm.tagline.trim() || profileForm.name.trim(),
           neighborhood: profileForm.neighborhood.trim(),
-          city: profile?.city ?? fallbackStudios[0].city,
-          rating: profile?.rating ?? 5,
+          city: profile?.city ?? "Bissau, Guiné-Bissau",
+          rating: profile?.rating ?? 0,
           reviewCount: profile?.reviewCount ?? 0,
           badge: profileForm.serviceMode,
           serviceMode: profileForm.serviceMode,
           coverImageUrl:
             selectedUpload?.url ??
             profile?.coverImageUrl ??
-            fallbackStudios[0].coverImageUrl,
+            "",
           description:
             profile?.description ||
             profileForm.tagline.trim() ||
@@ -672,7 +671,9 @@ export default function StudioDashboard({
           <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="font-serif text-4xl tracking-tight text-ink sm:text-5xl">
-                {interpolate(t("welcomeToDashboard"), { name: displayUserName })}
+                {staticMode
+                  ? t("workspaceWelcome")
+                  : interpolate(t("welcomeToDashboard"), { name: userName })}
               </h1>
               <p className="mt-2 text-sm text-muted">
                 {staticMode ? `${t("demoMode")} · ` : ""}
@@ -802,7 +803,12 @@ export default function StudioDashboard({
                   )}
                   {profile && (
                     <div className="mt-5 overflow-hidden rounded-2xl border border-blush">
-                      <div role="img" aria-label={`${profile.name} cover`} className="aspect-[16/7] bg-canvas bg-cover bg-center" style={{ backgroundImage: `url(${JSON.stringify(profile.coverImageUrl)})` }} />
+                      <div
+                        role={profile.coverImageUrl ? "img" : undefined}
+                        aria-label={profile.coverImageUrl ? `${profile.name} cover` : undefined}
+                        className="aspect-[16/7] bg-canvas bg-cover bg-center"
+                        style={profile.coverImageUrl ? { backgroundImage: `url(${JSON.stringify(profile.coverImageUrl)})` } : undefined}
+                      />
                       <p className="px-3 py-2 text-xs font-medium text-ink">{profile.name} · {profile.neighborhood}</p>
                     </div>
                   )}

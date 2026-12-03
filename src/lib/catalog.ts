@@ -1,4 +1,4 @@
-import { categories as fallbackCategories, portfolioLooks as fallbackLooks, services as fallbackServices, studios as fallbackStudios } from "@/data/mockBeautyData";
+import { categories } from "@/data/categories";
 import type {
   DiscoveryCategory,
   PortfolioLook,
@@ -65,12 +65,12 @@ export interface CatalogData {
   fallbackMessage: string;
 }
 
-export function getStarterCatalogData(fallbackMessage = ""): CatalogData {
+export function getEmptyCatalogData(fallbackMessage = ""): CatalogData {
   return {
-    categories: fallbackCategories,
-    studios: fallbackStudios,
-    services: fallbackServices,
-    portfolioLooks: fallbackLooks,
+    categories,
+    studios: [],
+    services: [],
+    portfolioLooks: [],
     fallbackMessage,
   };
 }
@@ -119,11 +119,12 @@ export function addonFromRow(row: AddonRow): ServiceAddon {
 }
 
 export async function getCatalogData(): Promise<CatalogData> {
-  if (
-    process.env.NEXT_PUBLIC_STATIC_EXPORT === "true" ||
-    !process.env.DATABASE_URL
-  ) {
-    return getStarterCatalogData();
+  if (process.env.NEXT_PUBLIC_STATIC_EXPORT === "true") {
+    return getEmptyCatalogData();
+  }
+  if (!process.env.DATABASE_URL) {
+    console.error("DATABASE_URL is not configured; BELA listings cannot be loaded.");
+    return getEmptyCatalogData("DATABASE_URL is not configured.");
   }
 
   try {
@@ -164,6 +165,8 @@ export async function getCatalogData(): Promise<CatalogData> {
     const serviceRows = serviceResults as unknown as ServiceRow[];
     const addonRows = addonResults as unknown as AddonRow[];
     const lookRows = lookResults as unknown as LookRow[];
+
+    if (!studioRows.length) return getEmptyCatalogData();
 
     const addonsByServiceId = new Map<string, ServiceAddon[]>();
     for (const row of addonRows) {
@@ -217,12 +220,8 @@ export async function getCatalogData(): Promise<CatalogData> {
       }),
     );
 
-    if (!catalogStudios.length) {
-      return getStarterCatalogData();
-    }
-
     return {
-      categories: fallbackCategories,
+      categories,
       studios: catalogStudios,
       services: catalogServices,
       portfolioLooks: catalogLooks,
@@ -230,8 +229,8 @@ export async function getCatalogData(): Promise<CatalogData> {
     };
   } catch (error) {
     console.error("Unable to load the BELA catalog from Neon.", error);
-    return getStarterCatalogData(
-      "We’re showing the starter collection while live listings are unavailable.",
+    return getEmptyCatalogData(
+      "Live listings are temporarily unavailable.",
     );
   }
 }

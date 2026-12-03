@@ -6,20 +6,15 @@ import {
   Brush,
   Eye,
   Hand,
-  MapPin,
-  MessageCircle,
   Scissors,
   Search,
-  ShieldCheck,
   Sparkles,
-  Star,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import type { RefObject } from "react";
 import type { DiscoveryCategory } from "@/types/beauty";
 import { useLanguage } from "@/components/LanguageProvider";
-import { formatPrice } from "@/lib/bookingUtils";
 import { translateCategory } from "@/lib/i18n";
 
 interface HeroSectionProps {
@@ -95,29 +90,7 @@ export default function HeroSection({
               </a>
             </div>
 
-            <div className="mt-8 grid grid-cols-2 gap-3 border-t border-blush/80 pt-5 sm:grid-cols-4">
-              <div className="flex items-center gap-2.5">
-                <Star size={16} className="shrink-0 fill-accent text-accent" />
-                <div>
-                  <p className="text-sm font-semibold text-ink">4.9</p>
-                  <p className="text-[10px] text-muted">{t("heroRating")}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <MapPin size={16} className="shrink-0 text-accent" />
-                <p className="text-xs font-medium text-ink">{t("heroBissau")}</p>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <MessageCircle size={16} className="shrink-0 text-accent" />
-                <p className="text-xs font-medium text-ink">{t("heroWhatsAppDirect")}</p>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck size={16} className="shrink-0 text-accent" />
-                <p className="text-xs font-medium text-ink">{t("heroVerified")}</p>
-              </div>
-            </div>
-
-            <div className="mt-7 flex max-w-[620px] items-center gap-3 rounded-2xl border border-blush/90 bg-surface/80 p-2 pl-4 shadow-[0_12px_42px_rgba(0,0,0,0.28)] transition-all duration-300 focus-within:border-accent/60 focus-within:shadow-[0_0_26px_rgba(255,46,110,0.12)]">
+            <div className="mt-8 flex max-w-[620px] items-center gap-3 rounded-2xl border border-blush/90 bg-surface/80 p-2 pl-4 shadow-[0_12px_42px_rgba(0,0,0,0.28)] transition-all duration-300 focus-within:border-accent/60 focus-within:shadow-[0_0_26px_rgba(255,46,110,0.12)]">
               <Search className="shrink-0 text-muted" size={19} strokeWidth={1.7} />
               <input
                 ref={searchRef}
@@ -146,37 +119,6 @@ export default function HeroSection({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#09070A]/90 via-[#09070A]/10 to-transparent" />
                 <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_20%,rgba(255,46,110,0.18),transparent_52%)]" />
-                <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full border border-white/15 bg-[#100B12]/70 px-3 py-2 text-[10px] font-medium text-white backdrop-blur-xl sm:left-6 sm:top-6">
-                  <span className="h-2 w-2 rounded-full bg-accent animate-glow-pulse" />
-                  {t("heroWhatsAppBadge")}
-                </div>
-                <div className="absolute inset-x-5 bottom-5 flex items-end justify-between gap-3 sm:inset-x-7 sm:bottom-7">
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70">
-                      {t("heroBissau")}
-                    </p>
-                    <p className="mt-1 font-serif text-2xl font-medium text-white sm:text-3xl">
-                      Atelier Djumbai
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-white/15 bg-[#100B12]/70 px-3.5 py-2.5 text-right shadow-[0_0_25px_rgba(255,46,110,0.22)] backdrop-blur-xl sm:px-4">
-                    <p className="text-[9px] font-medium uppercase tracking-[0.12em] text-white/65">
-                      {t("from")}
-                    </p>
-                    <p className="mt-0.5 whitespace-nowrap text-sm font-semibold text-white sm:text-base">
-                      {formatPrice(3500)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="absolute -bottom-5 -left-3 hidden items-center gap-2.5 rounded-2xl border border-blush/80 bg-surface/90 px-4 py-3 shadow-[0_18px_48px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:flex lg:-left-10">
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent/15 text-accent">
-                <Sparkles size={17} />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-ink">{t("heroVerified")}</p>
-                <p className="text-[10px] text-muted">{t("heroWhatsAppBadge")}</p>
               </div>
             </div>
           </div>
