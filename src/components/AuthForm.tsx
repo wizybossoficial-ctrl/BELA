@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import BelaLogo from "@/components/BelaLogo";
 import { useLanguage } from "@/components/LanguageProvider";
 import { authClient } from "@/lib/auth/client";
 
@@ -84,9 +85,7 @@ export default function AuthForm({ redirectTo }: AuthFormProps) {
         <Link href="/" className="inline-flex items-center gap-2 text-sm text-muted transition hover:text-ink">
           <ArrowLeft size={15} /> {t("backToBela")}
         </Link>
-        <div className="mt-8 flex h-12 w-12 items-center justify-center rounded-full bg-blush/50 text-accent">
-          <Sparkles size={21} strokeWidth={1.6} />
-        </div>
+        <BelaLogo className="mt-8 block h-12 w-40" sizes="160px" />
         <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">{t("tagline")}</p>
         <h1 className="mt-2 font-serif text-4xl tracking-tight text-ink">{t("yourBelaAccount")}</h1>
 

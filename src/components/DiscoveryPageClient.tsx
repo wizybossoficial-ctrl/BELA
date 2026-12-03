@@ -9,6 +9,7 @@ import {
 } from "react";
 import BookingDrawer from "@/components/BookingDrawer";
 import BookingsDrawer from "@/components/BookingsDrawer";
+import BelaLogo from "@/components/BelaLogo";
 import HeroSection from "@/components/HeroSection";
 import LookbookGrid from "@/components/LookbookGrid";
 import MobileNav from "@/components/MobileNav";
@@ -394,7 +395,7 @@ export default function DiscoveryPageClient({
         </div>
       </section>
       <footer className="px-5 py-7 text-center text-xs text-muted sm:px-8">
-        <span className="font-serif text-base font-semibold tracking-tight text-ink">bela</span>
+        <BelaLogo className="inline-block h-7 w-24 align-middle" sizes="96px" />
         <span className="mx-2 text-blush">·</span>
         {t("footerTagline")}
       </footer>

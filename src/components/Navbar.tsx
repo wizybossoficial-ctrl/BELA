@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight, CalendarDays, Search, Sparkles } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Search } from "lucide-react";
+import BelaLogo from "@/components/BelaLogo";
 import { useLanguage } from "@/components/LanguageProvider";
 
 interface NavbarProps {
@@ -13,13 +14,11 @@ export default function Navbar({ bookingCount, onOpenBookings }: NavbarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-blush/70 bg-canvas/90 backdrop-blur-xl">
       <nav className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
-        <a href="#" aria-label={`BELA — ${t("tagline")}`} className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl border border-accent/35 bg-accent/10 text-accent shadow-neon-glow">
-            <Sparkles size={18} strokeWidth={1.7} />
-          </span>
-          <span className="font-serif text-[25px] font-semibold leading-none tracking-[0.12em] text-ink">
-            BELA
-          </span>
+        <a href="#" aria-label={`BELA — ${t("tagline")}`} className="flex shrink-0 items-center">
+          <BelaLogo
+            className="block h-9 w-28 sm:h-10 sm:w-32"
+            sizes="(max-width: 639px) 112px, 128px"
+          />
         </a>
         <div className="flex items-center gap-2 sm:gap-4">
           <div
